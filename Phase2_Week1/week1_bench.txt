@@ -1,0 +1,24 @@
+compiler: gcc 16.2.0
+pairs per category: 1000, calls per measurement: 2000000, runs: 5, seed: 20261218
+
+bits  category    algo        median        min        max
+32    random      euclid     52.22ns    47.10ns    58.60ns
+32    random      binary    224.32ns   222.72ns   241.69ns
+32    coprime     euclid     47.28ns    46.07ns    48.70ns
+32    coprime     binary    225.78ns   218.70ns   236.13ns
+32    structured  euclid      2.22ns     1.92ns     2.60ns
+32    structured  binary      4.42ns     3.39ns     4.74ns
+32    fibonacci   euclid    153.97ns   150.58ns   160.36ns
+32    fibonacci   binary     48.04ns    47.04ns    49.01ns
+
+64    random      euclid    188.65ns   187.86ns   204.88ns
+64    random      binary    433.80ns   425.53ns   453.31ns
+64    coprime     euclid    191.83ns   187.24ns   218.49ns
+64    coprime     binary    425.29ns   422.95ns   475.43ns
+64    structured  euclid      4.57ns     3.55ns     7.94ns
+64    structured  binary      5.44ns     3.07ns     7.83ns
+64    fibonacci   euclid    481.04ns   447.08ns   575.36ns
+64    fibonacci   binary    104.03ns    91.84ns   118.81ns
+
+(sink = 1682560898946523200)
+raw data: week1_bench.csv

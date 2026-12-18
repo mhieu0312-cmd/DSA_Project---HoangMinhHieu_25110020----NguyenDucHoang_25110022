@@ -1,0 +1,3 @@
+RAND_MAX = 32767
+rand() % 90000 + 10001 over 1,000,000 calls: min = 10001, max = 42768
+expected range 10001..100000
