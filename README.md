@@ -9,6 +9,11 @@ nhom minh lam tiep tu code vong 1 (cac folder Week1, Week2, Week 3, Week 4 la cu
 ## Code vong cuoi
 - src/gcd.c : euclid va binary gcd (32 bit va 64 bit)
 - src/inputs.c : tao input (random, coprime, structured, fibonacci)
+- tests/test_gcd.c : test
 
 ## Build
 gcc -O2 -c src/gcd.c src/inputs.c
+
+chay test:
+gcc -O2 -o test_gcd tests/test_gcd.c src/gcd.c src/inputs.c
+./test_gcd
