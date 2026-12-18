@@ -6,14 +6,14 @@ Vong 1 la cua nhom Truong Ngoc Lam 25110034 va Huynh Duc Gia Lac 25110033
 repo goc: https://github.com/lamtn2910/DSA-Project---TruongNgocLam-25110034---HuynhDucGiaLac-25110033-
 nhom minh lam tiep tu code vong 1 (cac folder Week1, Week2, Week 3, Week 4 la cua vong 1)
 
-## FinalWeek1 (tuan 1 vong cuoi)
+## Phase2_Week1 (vong 2 - tuan 1)
 - gcd.c : euclid va binary gcd (32 bit va 64 bit)
 - inputs.c : tao input (random, coprime, structured, fibonacci)
 - test_gcd.c : test
 - rand_range.c : kiem tra rand() cua code vong 1
 
-chay test (dung trong folder FinalWeek1):
-cd FinalWeek1
+chay test (dung trong folder Phase2_Week1):
+cd Phase2_Week1
 gcc -O2 -o test_gcd test_gcd.c gcd.c inputs.c
 ./test_gcd
 
