@@ -1,8 +1,8 @@
 /* Correctness tests for week 1. Prints PASS/FAIL for every case. */
 #include <stdio.h>
 #include <stdint.h>
-#include "../src/gcd.h"
-#include "../src/inputs.h"
+#include "gcd.h"
+#include "inputs.h"
 
 static int fails = 0;
 
