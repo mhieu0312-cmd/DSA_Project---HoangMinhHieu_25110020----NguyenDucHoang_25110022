@@ -11,6 +11,7 @@ nhom minh lam tiep tu code vong 1 (cac folder Week1, Week2, Week 3, Week 4 la cu
 - inputs.c : tao input (random, coprime, structured, fibonacci)
 - test_gcd.c : test
 - rand_range.c : kiem tra rand() cua code vong 1
+- bench.c : do thoi gian euclid va binary (32/64 bit, 4 loai input)
 
 chay test (dung trong folder Phase2_Week1):
 cd Phase2_Week1
@@ -20,3 +21,9 @@ gcc -O2 -o test_gcd test_gcd.c gcd.c inputs.c
 kiem tra rand():
 gcc -O2 -o rand_range rand_range.c
 ./rand_range
+
+chay benchmark (ket qua ghi ra week1_bench.csv):
+gcc -O2 -o bench bench.c gcd.c inputs.c
+./bench
+may minh la cpu intel co P-core va E-core nen tren windows chay kieu nay de ghim vao 1 core:
+cmd /c "start /affinity 4 /wait /b bench.exe"
