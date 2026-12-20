@@ -4,7 +4,7 @@ Nhom: Hoang Minh Hieu 25110020, Nguyen Duc Hoang 25110022
 
 Vong 1 la cua nhom Truong Ngoc Lam 25110034 va Huynh Duc Gia Lac 25110033
 repo goc: https://github.com/lamtn2910/DSA-Project---TruongNgocLam-25110034---HuynhDucGiaLac-25110033-
-nhom minh lam tiep tu code vong 1 (cac folder Week1, Week2, Week 3, Week 4 la cua vong 1)
+nhom minh lam tiep tu code vong 1 (code vong 1 de trong folder round1_baseline, giu nguyen)
 
 ## Phase2_Week1 (vong 2 - tuan 1)
 - gcd.c : euclid va binary gcd (32 bit va 64 bit)
