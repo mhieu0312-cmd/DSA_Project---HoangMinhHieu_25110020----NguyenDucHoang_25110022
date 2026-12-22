@@ -19,12 +19,16 @@ endif
 
 GCC_VER := $(shell $(CC) -dumpfullversion -dumpversion)
 
-TEST_BIN  := pornin_test$(EXE)
-BENCH_BIN := pornin_bench$(EXE)
+TEST_BIN      := pornin_test$(EXE)
+BENCH_BIN     := pornin_bench$(EXE)
+GCD_BENCH_BIN := gcd_ctz_bench$(EXE)
 
-.PHONY: all env core test bench clean
+WEEK1_SRCS    := ../Phase2_Week1/gcd.c ../Phase2_Week1/inputs.c
+WEEK1_HDRS    := ../Phase2_Week1/gcd.h ../Phase2_Week1/inputs.h
 
-all: env $(TEST_BIN) $(BENCH_BIN)
+.PHONY: all env core test bench gcd-bench clean
+
+all: env $(TEST_BIN) $(BENCH_BIN) $(GCD_BENCH_BIN)
 
 env:
 	@echo "=============================================================="
@@ -42,7 +46,10 @@ $(TEST_BIN): pornin_test.c pornin_25519.o pornin_25519.h
 	$(CC) $(CFLAGS) pornin_test.c pornin_25519.o -o $(TEST_BIN) $(LDFLAGS)
 
 $(BENCH_BIN): pornin_bench.c pornin_25519.o pornin_25519.h timer_portable.h
-	$(CC) $(CFLAGS) pornin_bench.c pornin_25519.o -o $(BENCH_BIN) $(LDFLAGS)
+	$(CC) $(CFLAGS) -DBUILD_FLAGS="\"$(CFLAGS)\"" pornin_bench.c pornin_25519.o -o $(BENCH_BIN) $(LDFLAGS)
+
+$(GCD_BENCH_BIN): gcd_ctz_bench.c $(WEEK1_SRCS) $(WEEK1_HDRS) timer_portable.h
+	$(CC) $(CFLAGS) gcd_ctz_bench.c $(WEEK1_SRCS) -o $(GCD_BENCH_BIN) $(LDFLAGS)
 
 test: env $(TEST_BIN)
 	$(RUN_PREFIX)$(TEST_BIN)
@@ -50,5 +57,8 @@ test: env $(TEST_BIN)
 bench: env $(BENCH_BIN)
 	$(RUN_PREFIX)$(BENCH_BIN)
 
+gcd-bench: env $(GCD_BENCH_BIN)
+	$(RUN_PREFIX)$(GCD_BENCH_BIN)
+
 clean:
-	rm -f pornin_25519.o $(TEST_BIN) $(BENCH_BIN)
+	rm -f pornin_25519.o $(TEST_BIN) $(BENCH_BIN) $(GCD_BENCH_BIN)

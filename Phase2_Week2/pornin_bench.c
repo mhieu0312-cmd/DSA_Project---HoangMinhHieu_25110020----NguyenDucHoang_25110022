@@ -24,6 +24,12 @@
 #define PAPER_FLT    9175.0
 #define PAPER_PORNIN 6253.0
 
+#ifndef BUILD_FLAGS
+#define BUILD_FLAGS "-std=c11 -O3 -Wall -Wextra"
+#endif
+
+#define CPU_ENV_NOTE "Portable C11 (no BMI2/ADX asm); TurboBoost/SMT active; RDTSC invariant ticks != true core cycles"
+
 /* ---- FLT ban nhanh: so 255-bit chia thanh 5 manh 51 bit ----
    Cung chuoi mu voi modinv_flt_25519 (254 binh phuong + 11 nhan), chi khac phep nhan:
    moi manh con du 13 bit nen khong phai rut gon het sau moi phep nhan.
@@ -79,7 +85,9 @@ static inline void fe51_sqr_n(fe51 *r, const fe51 *x, int n)
 
 static void modinv_flt_5x51(u256_t *out, const u256_t *y)
 {
-    const uint64_t *w = y->v;
+    u256_t y_red;
+    fe25519_reduce(&y_red, y);
+    const uint64_t *w = y_red.v;
     fe51 z = { { w[0] & M51, ((w[0] >> 51) | (w[1] << 13)) & M51, ((w[1] >> 38) | (w[2] << 26)) & M51,
                  ((w[2] >> 25) | (w[3] << 39)) & M51, w[3] >> 12 } };
     fe51 z2, z9, z11, t0, t1, t2, t3, t4;
@@ -189,10 +197,28 @@ int main(int argc, char **argv)
                          0x9e3779b97f4a7c15ULL, 0x5a5a5a5a12345678ULL } };
     stat_t ticks[NALGO], ns[NALGO];
 
-    printf("%s %s, compiler %s, timer %s\n", timer_os_name(), timer_arch_name(),
-           __VERSION__, timer_cycle_source());
+    const char *os_name   = timer_os_name();
+    const char *arch_name = timer_arch_name();
+    const char *timer_src = timer_cycle_source();
+#ifdef __VERSION__
+    const char *comp_ver  = "gcc " __VERSION__;
+#else
+    const char *comp_ver  = "unknown";
+#endif
+
+    printf("===========================================================================\n");
+    printf("PORNIN (2020) MODULAR INVERSION BENCHMARK (p = 2^255 - 19, ePrint 2020/972)\n");
+    printf("===========================================================================\n");
+    printf("OS / Arch  : %s / %s\n", os_name, arch_name);
+    printf("Compiler   : %s\n", comp_ver);
+    printf("Flags      : %s\n", BUILD_FLAGS);
+    printf("Timer      : %s (wall-clock: ns)\n", timer_src);
+    printf("CPU / Note : %s\n", CPU_ENV_NOTE);
+    printf("Protocol   : %d chained inversions/measure, %d measures (discard first %d)\n",
+           CHAIN, MEASURES, DISCARD);
+    printf("===========================================================================\n");
     if (check_all(y) != 0) return 1;
-    printf("%d nghich dao noi tiep moi phep do, do %d lan, bo %d lan dau\n\n", CHAIN, MEASURES, DISCARD);
+    printf("\n");
 
     for (int k = 0; k < NALGO; k++) {
         if (!measure(FUNCS[k], y, &ticks[k], &ns[k])) {
@@ -201,29 +227,40 @@ int main(int argc, char **argv)
         }
     }
 
-    FILE *csv = fopen(path, "w");
+    /* Binary mode ("wb") ensures consistent LF ('\n') line endings across Windows & Linux */
+    FILE *csv = fopen(path, "wb");
     if (!csv) {
         printf("khong mo duoc file %s\n", path);
         return 1;
     }
-    fprintf(csv, "algorithm,median_ticks,min_ticks,max_ticks,median_ns,min_ns,max_ns,ratio_vs_pornin\n");
-    printf("%-14s %10s %10s %10s %10s %10s\n", "ham", "median tk", "min tk", "max tk", "median ns", "/ pornin");
+    fprintf(csv, "algorithm,median_ticks,min_ticks,max_ticks,median_ns,min_ns,max_ns,"
+                 "ratio_vs_pornin,os,arch,compiler,build_flags,timer_source,cpu_note\n");
+    printf("%-14s %10s %10s %10s %10s %10s %10s %10s\n",
+           "algorithm", "med_ticks", "min_ticks", "max_ticks", "med_ns", "min_ns", "max_ns", "/ pornin");
     for (int k = 0; k < NALGO; k++) {
         double ratio = ticks[k].median / ticks[NALGO - 1].median;
-        printf("%-14s %10.1f %10.1f %10.1f %10.1f %9.3fx\n", NAMES[k],
-               ticks[k].median, ticks[k].min, ticks[k].max, ns[k].median, ratio);
-        fprintf(csv, "%s,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.4f\n", NAMES[k],
+        printf("%-14s %10.1f %10.1f %10.1f %10.1f %10.1f %10.1f %9.3fx\n", NAMES[k],
+               ticks[k].median, ticks[k].min, ticks[k].max,
+               ns[k].median, ns[k].min, ns[k].max, ratio);
+        fprintf(csv, "%s,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.4f,\"%s\",\"%s\",\"%s\",\"%s\",\"%s\",\"%s\"\n",
+                NAMES[k],
                 ticks[k].median, ticks[k].min, ticks[k].max,
-                ns[k].median, ns[k].min, ns[k].max, ratio);
+                ns[k].median, ns[k].min, ns[k].max, ratio,
+                os_name, arch_name, comp_ver, BUILD_FLAGS, timer_src, CPU_ENV_NOTE);
     }
     fclose(csv);
 
     double paper = PAPER_FLT / PAPER_PORNIN;
-    printf("\nFLT / Pornin, bai bao: %.3fx\n", paper);
+    double classic_ratio = ticks[2].median / ticks[NALGO - 1].median;
+    printf("\nSpeedup summary vs Pornin (2020) Algorithm 2:\n");
+    printf("  Classic-509 / Pornin : %.3fx\n", classic_ratio);
+    printf("  Paper FLT / Pornin   : %.3fx (Coffee Lake asm: %.0f / %.0f cycles)\n",
+           paper, PAPER_FLT, PAPER_PORNIN);
     for (int k = 0; k < 2; k++) {
         double ours = ticks[k].median / ticks[NALGO - 1].median;
-        printf("  %-9s do duoc %.3fx, lech %+.1f%%\n", NAMES[k], ours, (ours / paper - 1) * 100);
+        printf("  %-11s / Pornin : %.3fx (diff vs paper: %+.1f%%)\n",
+               NAMES[k], ours, (ours / paper - 1) * 100);
     }
-    printf("da ghi %s\n", path);
+    printf("CSV written (LF): %s\n", path);
     return 0;
 }

@@ -6,6 +6,8 @@
 import csv
 import math
 import random
+import matplotlib
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 PHI = (1 + math.sqrt(5)) / 2
