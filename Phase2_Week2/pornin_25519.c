@@ -890,3 +890,112 @@ uint64_t pornin_modinv_u64(uint64_t y, uint64_t m)
     uint64_t invertible = ct_eq_mask(b, 1ULL);
     return v & invertible;
 }
+
+static inline int u64_bitlen(uint64_t x)
+{
+    return (x == 0ULL) ? 0 : (64 - __builtin_clzll(x));
+}
+
+uint64_t pornin_modinv_u64_trace(uint64_t y, uint64_t m,
+                                 pornin_proof_step_t steps_out[PORNIN_U64_OUTER_STEPS])
+{
+    if (m < 3ULL || (m & 1ULL) == 0ULL) {
+        if (steps_out) {
+            for (int i = 0; i < PORNIN_U64_OUTER_STEPS; i++) {
+                steps_out[i].outer_iter   = i + 1;
+                steps_out[i].len_a_before = 0;
+                steps_out[i].len_b_before = 0;
+                steps_out[i].sum_before   = 0;
+                steps_out[i].len_a_after  = 0;
+                steps_out[i].len_b_after  = 0;
+                steps_out[i].sum_after    = 0;
+                steps_out[i].reduction    = 0;
+                steps_out[i].active       = 0;
+                steps_out[i].bound_ok     = 1;
+            }
+        }
+        return 0ULL;
+    }
+
+    uint32_t m0 = (uint32_t)m;
+    uint32_t minv = m0;
+    minv *= 2U - m0 * minv;
+    minv *= 2U - m0 * minv;
+    minv *= 2U - m0 * minv;
+    minv *= 2U - m0 * minv;
+    uint64_t neg_minv19 = (uint64_t)(0U - minv) & 0x7FFFFULL;
+
+    uint64_t a = y % m;
+    uint64_t b = m;
+    uint64_t u = 1ULL;
+    uint64_t v = 0ULL;
+
+    for (int outer = 0; outer < PORNIN_U64_OUTER_STEPS; outer++) {
+        int len_a_pre = u64_bitlen(a);
+        int len_b_pre = u64_bitlen(b);
+        int sum_pre = len_a_pre + len_b_pre;
+        int active = (a != 0ULL) ? 1 : 0;
+
+        uint64_t c = a | b;
+        int m_bits = 64 - __builtin_clzll(c | 1ULL);
+        uint64_t use_big = 0ULL - (uint64_t)(m_bits > (2 * PORNIN_U64_K));
+        unsigned shift = (unsigned)(m_bits - PORNIN_U64_K) & (unsigned)use_big;
+
+        uint64_t xa_big = ((a >> shift) << PORNIN_U64_K) | (a & 0xFFFFFULL);
+        uint64_t xb_big = ((b >> shift) << PORNIN_U64_K) | (b & 0xFFFFFULL);
+        uint64_t xa = ct_select_u64(a, xa_big, use_big);
+        uint64_t xb = ct_select_u64(b, xb_big, use_big);
+
+        uint64_t fg0, fg1;
+        int64_t f0, g0, f1, g1;
+        pornin_inner_loop(xa, xb, PORNIN_U64_INNER_STEPS, &fg0, &fg1);
+        pornin_unpack_fg(fg0, &f0, &g0);
+        pornin_unpack_fg(fg1, &f1, &g1);
+
+        __int128_t a_signed = ((__int128_t)(__uint128_t)a * f0 +
+                               (__int128_t)(__uint128_t)b * g0) >> PORNIN_U64_INNER_STEPS;
+        __int128_t b_signed = ((__int128_t)(__uint128_t)a * f1 +
+                               (__int128_t)(__uint128_t)b * g1) >> PORNIN_U64_INNER_STEPS;
+
+        uint64_t a_neg = 0ULL - (uint64_t)((unsigned __int128)a_signed >> 127);
+        uint64_t b_neg = 0ULL - (uint64_t)((unsigned __int128)b_signed >> 127);
+
+        uint64_t a_next = ((uint64_t)a_signed ^ a_neg) - a_neg;
+        uint64_t b_next = ((uint64_t)b_signed ^ b_neg) - b_neg;
+
+        f0 = ct_cond_neg_i64(f0, a_neg);
+        g0 = ct_cond_neg_i64(g0, a_neg);
+        f1 = ct_cond_neg_i64(f1, b_neg);
+        g1 = ct_cond_neg_i64(g1, b_neg);
+
+        uint64_t u_next = pornin_u64_lincomb_div19(u, v, f0, g0, m, neg_minv19);
+        uint64_t v_next = pornin_u64_lincomb_div19(u, v, f1, g1, m, neg_minv19);
+
+        a = a_next;
+        b = b_next;
+        u = u_next;
+        v = v_next;
+
+        if (steps_out) {
+            int len_a_post = u64_bitlen(a);
+            int len_b_post = u64_bitlen(b);
+            int sum_post = len_a_post + len_b_post;
+            int reduction = sum_pre - sum_post;
+            int done_now = (a == 0ULL) ? 1 : 0;
+
+            steps_out[outer].outer_iter   = outer + 1;
+            steps_out[outer].len_a_before = len_a_pre;
+            steps_out[outer].len_b_before = len_b_pre;
+            steps_out[outer].sum_before   = sum_pre;
+            steps_out[outer].len_a_after  = len_a_post;
+            steps_out[outer].len_b_after  = len_b_post;
+            steps_out[outer].sum_after    = sum_post;
+            steps_out[outer].reduction    = reduction;
+            steps_out[outer].active       = active;
+            steps_out[outer].bound_ok     = (done_now || reduction >= PORNIN_U64_INNER_STEPS) ? 1 : 0;
+        }
+    }
+
+    uint64_t invertible = ct_eq_mask(b, 1ULL);
+    return v & invertible;
+}

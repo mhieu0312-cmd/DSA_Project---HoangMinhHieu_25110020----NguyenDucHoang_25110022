@@ -68,4 +68,8 @@ void modinv_pornin_25519_trace(u256_t *out, const u256_t *y,
    Returns y^-1 mod m in [1, m-1] if gcd(y, m) == 1 and m >= 3 is odd; returns 0 otherwise. */
 uint64_t pornin_modinv_u64(uint64_t y, uint64_t m);
 
+/* Instrumented 64-bit Pornin Algorithm 2 for Appendix A bit-length reduction verification */
+uint64_t pornin_modinv_u64_trace(uint64_t y, uint64_t m,
+                                 pornin_proof_step_t steps_out[PORNIN_U64_OUTER_STEPS]);
+
 #endif /* PORNIN_25519_H */
