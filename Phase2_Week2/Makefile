@@ -1,0 +1,54 @@
+# Portable Makefile for Phase2_Week2 (Pornin 2020 - IACR ePrint 2020/972)
+# Tested on Windows (MinGW GCC 16 / w64devkit) and Ubuntu Linux (GCC 13.3.0)
+
+ifeq ($(origin CC),default)
+    CC := gcc
+endif
+CFLAGS  := -std=c11 -O3 -Wall -Wextra
+LDFLAGS :=
+
+ifeq ($(OS),Windows_NT)
+    DETECTED_OS := Windows
+    EXE         := .exe
+    RUN_PREFIX  := ./
+else
+    DETECTED_OS := $(shell uname -s)
+    EXE         :=
+    RUN_PREFIX  := ./
+endif
+
+GCC_VER := $(shell $(CC) -dumpfullversion -dumpversion)
+
+TEST_BIN  := pornin_test$(EXE)
+BENCH_BIN := pornin_bench$(EXE)
+
+.PHONY: all env core test bench clean
+
+all: env $(TEST_BIN) $(BENCH_BIN)
+
+env:
+	@echo "=============================================================="
+	@echo "OS       : $(DETECTED_OS)"
+	@echo "Compiler : $(CC) $(GCC_VER)"
+	@echo "Flags    : $(CFLAGS)"
+	@echo "=============================================================="
+
+core: env pornin_25519.o
+
+pornin_25519.o: pornin_25519.c pornin_25519.h
+	$(CC) $(CFLAGS) -c pornin_25519.c -o pornin_25519.o
+
+$(TEST_BIN): pornin_test.c pornin_25519.o pornin_25519.h
+	$(CC) $(CFLAGS) pornin_test.c pornin_25519.o -o $(TEST_BIN) $(LDFLAGS)
+
+$(BENCH_BIN): pornin_bench.c pornin_25519.o pornin_25519.h timer_portable.h
+	$(CC) $(CFLAGS) pornin_bench.c pornin_25519.o -o $(BENCH_BIN) $(LDFLAGS)
+
+test: env $(TEST_BIN)
+	$(RUN_PREFIX)$(TEST_BIN)
+
+bench: env $(BENCH_BIN)
+	$(RUN_PREFIX)$(BENCH_BIN)
+
+clean:
+	rm -f pornin_25519.o $(TEST_BIN) $(BENCH_BIN)
