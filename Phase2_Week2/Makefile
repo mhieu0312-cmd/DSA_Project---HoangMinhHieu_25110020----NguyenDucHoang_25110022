@@ -21,10 +21,12 @@ GCC_VER := $(shell $(CC) -dumpfullversion -dumpversion)
 
 TEST_BIN  := pornin_test$(EXE)
 BENCH_BIN := pornin_bench$(EXE)
+CTZ_BINS  := gcd_ctz_bench_O0$(EXE) gcd_ctz_bench_O2$(EXE) gcd_ctz_bench_O3$(EXE)
+CTZ_SRC   := gcd_ctz_bench.c ../Phase2_Week1/gcd.c ../Phase2_Week1/inputs.c
 
-.PHONY: all env core test bench clean
+.PHONY: all env core test bench bench-ctz clean
 
-all: env $(TEST_BIN) $(BENCH_BIN)
+all: env $(TEST_BIN) $(BENCH_BIN) $(CTZ_BINS)
 
 env:
 	@echo "=============================================================="
@@ -50,5 +52,14 @@ test: env $(TEST_BIN)
 bench: env $(BENCH_BIN)
 	$(RUN_PREFIX)$(BENCH_BIN)
 
+# cung mot code, 3 muc toi uu (-O dung sau se de len -O3 trong CFLAGS)
+gcd_ctz_bench_%$(EXE): $(CTZ_SRC) timer_portable.h ../Phase2_Week1/gcd.h ../Phase2_Week1/inputs.h
+	$(CC) $(CFLAGS) -$* $(CTZ_SRC) -o $@ $(LDFLAGS)
+
+bench-ctz: env $(CTZ_BINS)
+	$(RUN_PREFIX)gcd_ctz_bench_O0$(EXE) gcd_ctz_bench_O0.csv
+	$(RUN_PREFIX)gcd_ctz_bench_O2$(EXE) gcd_ctz_bench_O2.csv
+	$(RUN_PREFIX)gcd_ctz_bench_O3$(EXE) gcd_ctz_bench_O3.csv
+
 clean:
-	rm -f pornin_25519.o $(TEST_BIN) $(BENCH_BIN)
+	rm -f pornin_25519.o $(TEST_BIN) $(BENCH_BIN) $(CTZ_BINS)
