@@ -1,8 +1,9 @@
-/* So sanh 4 cach tinh GCD tren so 32-bit va 64-bit:
+/* So sanh 5 cach tinh GCD tren so 32-bit va 64-bit:
    - euclid     : phep chia (Phase2_Week1/gcd.c)
    - naive      : binary GCD dich tung bit (Phase2_Week1/gcd.c)
    - ctz        : binary GCD, bo het bit 0 cuoi bang 1 lenh ctz
    - branchless : nhu ctz nhung khong re nhanh khi so sanh a, b
+   - stein_ctz  : ban Hieu viet, 64-bit (so 32-bit thi doi sang 64-bit roi goi)
    ctz viet theo y tuong cua Lemire va Corderoy (gcdwikipedia2fast):
    https://lemire.me/blog/2013/12/26/fastest-way-to-compute-the-greatest-common-divisor/
 
@@ -22,7 +23,7 @@
 #define PASSES 200    /* 200.000 lan goi cho moi phep do */
 #define RUNS   9
 #define SEED   20261218ULL
-#define NALGO  4
+#define NALGO  5
 
 static uint32_t ctz32(uint32_t a, uint32_t b)
 {
@@ -86,18 +87,56 @@ static uint64_t branchless64(uint64_t a, uint64_t b)
     return a << k;
 }
 
+/* ---- ban cua Hieu ---- */
+static inline int ctz_u64(uint64_t x) {
+#if defined(__GNUC__) || defined(__clang__)
+    return __builtin_ctzll(x);
+#else
+    int c = 0;
+    while ((x & 1ULL) == 0ULL) {
+        x >>= 1;
+        c++;
+    }
+    return c;
+#endif
+}
+
+static uint64_t gcd_stein_ctz(uint64_t a, uint64_t b) {
+    if (a == 0) return b;
+    if (b == 0) return a;
+
+    int sa = ctz_u64(a);
+    int sb = ctz_u64(b);
+    int shift = sa < sb ? sa : sb;
+    a >>= sa;
+    b >>= sb;
+
+    while (b != 0) {
+        b >>= ctz_u64(b);
+        if (a > b) {
+            uint64_t t = a;
+            a = b;
+            b = t;
+        }
+        b -= a;
+    }
+    return a << shift;
+}
+
+static uint32_t stein32(uint32_t a, uint32_t b) { return (uint32_t)gcd_stein_ctz(a, b); }
+
 typedef uint32_t (*fn32)(uint32_t, uint32_t);
 typedef uint64_t (*fn64)(uint64_t, uint64_t);
 
-static const char *NAMES[NALGO] = { "euclid", "naive", "ctz", "branchless" };
-static const fn32 F32[NALGO] = { euclid32, binary32, ctz32, branchless32 };
-static const fn64 F64[NALGO] = { euclid64, binary64, ctz64, branchless64 };
+static const char *NAMES[NALGO] = { "euclid", "naive", "ctz", "branchless", "stein_ctz" };
+static const fn32 F32[NALGO] = { euclid32, binary32, ctz32, branchless32, stein32 };
+static const fn64 F64[NALGO] = { euclid64, binary64, ctz64, branchless64, gcd_stein_ctz };
 
 static uint64_t A[NPAIRS], B[NPAIRS];
 static uint32_t A32[NPAIRS], B32[NPAIRS];
 static volatile uint64_t sink;
 
-/* 4 ham phai cho cung ket qua, tra ve so cap bi sai */
+/* cac ham phai cho cung ket qua, tra ve so cap bi sai */
 static int check_pair(uint64_t a, uint64_t b)
 {
     int bad = 0;
@@ -123,7 +162,7 @@ static int check_all(void)
         uint64_t b = rng_next() >> (rng_next() % 64);
         bad += check_pair(a, b);
     }
-    printf("kiem tra %d cap, 4 ham, 32-bit va 64-bit: %s (%d sai)\n\n", total, bad ? "FAIL" : "PASS", bad);
+    printf("kiem tra %d cap, %d ham, 32-bit va 64-bit: %s (%d sai)\n\n", total, NALGO, bad ? "FAIL" : "PASS", bad);
     return bad;
 }
 
@@ -173,7 +212,7 @@ int main(int argc, char **argv)
                 B32[i] = (uint32_t)B[i];
             }
 
-            /* do xen ke 4 ham trong moi luot, de neu may cham di thi ca 4 cung bi */
+            /* do xen ke cac ham trong moi luot, de neu may cham di thi ham nao cung bi */
             double t[NALGO][RUNS];
             for (int r = 0; r < RUNS; r++)
                 for (int k = 0; k < NALGO; k++)
