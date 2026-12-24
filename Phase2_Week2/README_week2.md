@@ -36,6 +36,7 @@ Bảng dưới đây trích xuất trực tiếp từ `git log --stat` của nh�
 | `1535666`<br>`9b0a133`<br>`b431306` | **Hoàng Minh Hiếu**<br>(`25110020@student.hcmute.edu.vn`) | `gcd_ctz_bench_O3.csv`<br>`gcd_ctz_bench_O2.csv`<br>`gcd_ctz_bench_O0.csv` | Đo thực nghiệm và xuất bộ dữ liệu hiệu năng 4 biến thể GCD tại 3 mức cờ biên dịch `-O3`, `-O2`, `-O0`. |
 | `55159c9`<br>`5f8c87d`<br>`47d02bf` | **Hoàng Minh Hiếu**<br>(`25110020@student.hcmute.edu.vn`) | `pornin_bench.c`<br>`pornin_bench_summary.csv`<br>`Makefile` | Thêm benchmark theo giao thức Pornin §3, bổ sung biến thể `flt_5x51` (radix-$2^{51}$), xuất số liệu máy Hiếu và thêm target `bench-ctz` vào `Makefile`. |
 | `d869b40`<br>`a4646c4` | **Nguyễn Đức Hoàng**<br>(`25110022@student.hcmute.edu.vn`) | `Makefile`<br>`plot_lame.py`<br>`pornin_bench.c`<br>`pornin_bench_summary.csv` | Chuẩn hóa `fe25519_reduce` đầu vào cho `flt_5x51`, in đầy đủ metadata môi trường/TurboBoost, thêm `Agg` backend cho `plot_lame.py`, hợp nhất `Makefile` và xuất CSV chuẩn trên máy Hoàng. |
+| `c040617`<br>`ed699f7`<br>`27a2dd6` | **Hoàng Minh Hiếu**<br>(`25110020@student.hcmute.edu.vn`) | `gcd_ctz_bench.c`<br>`gcd_ctz_bench_O0.csv`<br>`gcd_ctz_bench_O2.csv`<br>`gcd_ctz_bench_O3.csv`<br>`gcd_repeat_pairs.csv` | Thêm hàm `gcd_stein_ctz` của Hiếu vào benchmark, đo lại 3 mức tối ưu và thêm phép thử cặp lặp lại. |
 
 ---
 
@@ -55,7 +56,7 @@ make test
 # 3. Chạy benchmark nghịch đảo modulo 255-bit theo giao thức Pornin (2020) §3 -> pornin_bench_summary.csv
 make bench
 
-# 4. Chạy benchmark 4 biến thể GCD (Euclid / Naive / CTZ / Branchless) ở cả -O0, -O2, -O3
+# 4. Chạy benchmark 5 biến thể GCD (Euclid / Naive / CTZ / Branchless / Stein-CTZ) ở cả -O0, -O2, -O3
 make bench-ctz
 
 # 5. Tái tạo biểu đồ kiểm chứng Định lý Lamé (an toàn trên cả server Ubuntu không có GUI nhờ backend Agg)
@@ -128,51 +129,69 @@ make clean
 
 ---
 
-### 4d. Khảo sát 4 Biến thể GCD 32/64-bit theo Mức Tối ưu hóa `-O0`, `-O2`, `-O3` (`gcd_ctz_bench`)
+### 4d. Khảo sát 5 Biến thể GCD 32/64-bit theo Mức Tối ưu hóa `-O0`, `-O2`, `-O3` (`gcd_ctz_bench`)
 
 > **Cấu hình máy đo (`gcd_ctz_bench_O0.csv`, `gcd_ctz_bench_O2.csv`, `gcd_ctz_bench_O3.csv`):**
 > - **CPU / OS / Trình biên dịch:** `13th Gen Intel(R) Core(TM) i5-13450HX (10C/16T)`, `Windows 11 Home 64-bit (26H2, build 26300)`, `gcc 16.2.0 (MSYS2 ucrt64)`; cắm sạc, ghim 1 lõi (`start /affinity 4`), không tắt TurboBoost
 > - **Cờ biên dịch:** `-std=c11` kết hợp lần lượt `-O0`, `-O2`, `-O3`
-> - **Giao thức & Dữ liệu:** Đồng bộ 100% tập dữ liệu Tuần 1 (`NPAIRS = 1000`, `SEED = 20261218`, `200.000` lời gọi/lượt đo, đo xen kẽ 4 hàm qua `RUNS = 9` lượt lấy `median_ns`).
+> - **Giao thức & Dữ liệu:** Đồng bộ 100% tập dữ liệu Tuần 1 (`NPAIRS = 1000`, `SEED = 20261218`, `200.000` lời gọi/lượt đo, đo xen kẽ 5 hàm qua `RUNS = 9` lượt lấy `median_ns`). `stein_ctz` là bản Binary GCD dùng `ctz` do Hiếu viết (`gcd_stein_ctz`, 64-bit; phần 32-bit gọi chung hàm này).
 
 | Độ rộng | Tập dữ liệu | Thuật toán | `-O0` Median (ns) | `-O0` vs Euclid | `-O2` Median (ns) | `-O2` vs Euclid | `-O3` Median (ns) | `-O3` vs Euclid |
 | :---: | :--- | :--- | ---: | :---: | ---: | :---: | ---: | :---: |
-| **32-bit** | `random` | `euclid` | 83.852 | 1.000x | 44.651 | 1.000x | 39.286 | 1.000x |
-| | | `naive` | 286.315 | 0.293x | 180.442 | 0.247x | 161.531 | 0.243x |
-| | | `ctz` | 143.382 | 0.585x | 60.016 | 0.744x | 61.582 | 0.638x |
-| | | **`branchless`** | **62.840** | **1.334x** | **33.757** | **1.323x** | **34.285** | **1.146x** |
-| **32-bit** | `coprime` | `euclid` | 84.383 | 1.000x | 44.249 | 1.000x | 40.185 | 1.000x |
-| | | `naive` | 294.469 | 0.287x | 163.806 | 0.270x | 165.442 | 0.243x |
-| | | `ctz` | 154.387 | 0.547x | 61.011 | 0.725x | 63.078 | 0.637x |
-| | | **`branchless`** | **63.798** | **1.323x** | **32.211** | **1.374x** | **35.267** | **1.139x** |
-| **32-bit** | `structured` | `euclid` | 3.212 | 1.000x | 1.752 | 1.000x | 1.742 | 1.000x |
-| | | `naive` | 5.926 | 0.542x | 2.942 | 0.596x | 2.934 | 0.594x |
-| | | `ctz` | 5.378 | 0.597x | 1.434 | 1.222x | 1.440 | 1.210x |
-| | | **`branchless`** | 4.562 | 0.704x | **1.315** | **1.332x** | **1.315** | **1.326x** |
-| **32-bit** | `fibonacci` | `euclid` | 202.629 | 1.000x | 117.678 | 1.000x | 117.323 | 1.000x |
-| | | `naive` | 102.769 | 1.972x | 36.355 | 3.237x | 36.408 | 3.222x |
-| | | **`ctz`** | 65.376 | 3.099x | **16.242** | **7.245x** | **16.425** | **7.143x** |
-| | | `branchless` | **64.549** | **3.139x** | 33.127 | 3.552x | 34.123 | 3.438x |
-| **64-bit** | `random` | `euclid` | 234.230 | 1.000x | 140.939 | 1.000x | 138.660 | 1.000x |
-| | | `naive` | 542.838 | 0.431x | 324.175 | 0.435x | 325.074 | 0.427x |
-| | | `ctz` | 297.868 | 0.786x | 143.700 | 0.981x | 140.177 | 0.989x |
-| | | **`branchless`** | **126.691** | **1.849x** | **68.103** | **2.069x** | **68.614** | **2.021x** |
-| **64-bit** | `coprime` | `euclid` | 242.500 | 1.000x | 142.661 | 1.000x | 142.894 | 1.000x |
-| | | `naive` | 557.581 | 0.435x | 330.403 | 0.432x | 332.396 | 0.430x |
-| | | `ctz` | 293.601 | 0.826x | 144.311 | 0.989x | 142.096 | 1.006x |
-| | | **`branchless`** | **128.491** | **1.887x** | **69.004** | **2.067x** | **68.878** | **2.075x** |
-| **64-bit** | `structured` | `euclid` | 3.450 | 1.000x | 2.949 | 1.000x | 2.954 | 1.000x |
-| | | `naive` | 5.683 | 0.607x | 2.872 | 1.027x | 2.979 | 0.991x |
-| | | `ctz` | 5.100 | 0.676x | 1.458 | 2.022x | 1.464 | 2.018x |
-| | | **`branchless`** | 4.640 | 0.743x | **1.315** | **2.243x** | **1.344** | **2.198x** |
-| **64-bit** | `fibonacci` | `euclid` | 506.815 | 1.000x | 357.299 | 1.000x | 356.664 | 1.000x |
-| | | `naive` | 197.903 | 2.561x | 69.272 | 5.158x | 70.988 | 5.024x |
-| | | **`ctz`** | 157.043 | 3.227x | **35.277** | **10.128x** | **36.523** | **9.766x** |
-| | | `branchless` | **120.238** | **4.215x** | 65.550 | 5.451x | 64.696 | 5.513x |
+| **32-bit** | `random` | `euclid` | 77.665 | 1.000x | 54.971 | 1.000x | 45.681 | 1.000x |
+| | | `naive` | 321.437 | 0.242x | 180.439 | 0.305x | 182.060 | 0.251x |
+| | | `ctz` | 169.289 | 0.459x | 62.199 | 0.884x | 65.212 | 0.700x |
+| | | `branchless` | **69.892** | **1.111x** | **36.342** | **1.513x** | **38.913** | **1.174x** |
+| | | `stein_ctz` | 148.204 | 0.524x | 65.823 | 0.835x | 63.910 | 0.715x |
+| **32-bit** | `coprime` | `euclid` | 80.023 | 1.000x | 59.133 | 1.000x | 45.745 | 1.000x |
+| | | `naive` | 333.950 | 0.240x | 185.114 | 0.319x | 180.407 | 0.254x |
+| | | `ctz` | 161.375 | 0.496x | 69.113 | 0.856x | 65.658 | 0.697x |
+| | | `branchless` | **74.243** | **1.078x** | **37.385** | **1.582x** | **39.583** | **1.156x** |
+| | | `stein_ctz` | 147.083 | 0.544x | 65.244 | 0.906x | 65.157 | 0.702x |
+| **32-bit** | `structured` | `euclid` | **3.222** | **1.000x** | 2.035 | 1.000x | 2.106 | 1.000x |
+| | | `naive` | 6.541 | 0.493x | 3.440 | 0.592x | 3.337 | 0.631x |
+| | | `ctz` | 6.136 | 0.525x | 1.678 | 1.213x | 1.679 | 1.255x |
+| | | `branchless` | 4.966 | 0.649x | **1.550** | **1.313x** | **1.552** | **1.357x** |
+| | | `stein_ctz` | 8.684 | 0.371x | 2.192 | 0.928x | 2.192 | 0.961x |
+| **32-bit** | `fibonacci` | `euclid` | 223.255 | 1.000x | 138.380 | 1.000x | 131.436 | 1.000x |
+| | | `naive` | 113.059 | 1.975x | 40.521 | 3.415x | 40.325 | 3.259x |
+| | | `ctz` | 74.823 | 2.984x | 17.676 | 7.829x | 18.099 | 7.262x |
+| | | `branchless` | 70.902 | 3.149x | 37.058 | 3.734x | 38.404 | 3.422x |
+| | | `stein_ctz` | **69.665** | **3.205x** | **16.457** | **8.409x** | **16.581** | **7.927x** |
+| **64-bit** | `random` | `euclid` | 248.956 | 1.000x | 149.719 | 1.000x | 148.001 | 1.000x |
+| | | `naive` | 618.646 | 0.402x | 378.264 | 0.396x | 363.058 | 0.408x |
+| | | `ctz` | 328.928 | 0.757x | 157.982 | 0.948x | 155.361 | 0.953x |
+| | | `branchless` | **144.924** | **1.718x** | **77.171** | **1.940x** | **75.606** | **1.958x** |
+| | | `stein_ctz` | 282.578 | 0.881x | 161.047 | 0.930x | 157.817 | 0.938x |
+| **64-bit** | `coprime` | `euclid` | 248.881 | 1.000x | 155.948 | 1.000x | 151.297 | 1.000x |
+| | | `naive` | 627.078 | 0.397x | 368.288 | 0.423x | 371.728 | 0.407x |
+| | | `ctz` | 333.749 | 0.746x | 159.925 | 0.975x | 163.918 | 0.923x |
+| | | `branchless` | **145.328** | **1.713x** | **78.057** | **1.998x** | **77.611** | **1.949x** |
+| | | `stein_ctz` | 293.444 | 0.848x | 161.556 | 0.965x | 162.070 | 0.934x |
+| **64-bit** | `structured` | `euclid` | **3.784** | **1.000x** | 3.050 | 1.000x | 3.362 | 1.000x |
+| | | `naive` | 6.454 | 0.586x | 3.931 | 0.776x | 3.068 | 1.096x |
+| | | `ctz` | 5.378 | 0.703x | **1.472** | **2.072x** | 1.546 | 2.174x |
+| | | `branchless` | 4.870 | 0.777x | 1.631 | 1.871x | **1.423** | **2.363x** |
+| | | `stein_ctz` | 9.099 | 0.416x | 1.944 | 1.570x | 2.192 | 1.534x |
+| **64-bit** | `fibonacci` | `euclid` | 568.451 | 1.000x | 429.776 | 1.000x | 400.418 | 1.000x |
+| | | `naive` | 228.130 | 2.492x | 82.504 | 5.209x | 77.388 | 5.174x |
+| | | `ctz` | 178.561 | 3.184x | **41.563** | **10.340x** | **40.484** | **9.891x** |
+| | | `branchless` | 138.243 | 4.112x | 72.871 | 5.898x | 73.430 | 5.453x |
+| | | `stein_ctz` | **113.133** | **5.025x** | 46.263 | 9.290x | 41.861 | 9.565x |
 
 **Nhận xét điểm nút kiến trúc:**
-- **Từ `naive` sang `ctz`:** Thay vòng lặp `while ((b & 1) == 0) b >>= 1` bằng lệnh phần cứng `TZCNT`/`BSF` (`__builtin_ctzll`) giúp rút thời gian 64-bit `random` ở `-O3` từ `325.1 ns` xuống `140.2 ns` (ngang bằng `euclid` `138.7 ns`), nhưng vẫn bị nghẽn bởi nhánh `if (a > b)` khó dự đoán (~50% xác suất).
-- **Từ `ctz` sang `branchless`:** Xóa bỏ hoàn toàn nhánh `if (a > b)` bằng mặt nạ bit giúp triệt tiêu chi phí branch misprediction (~15–20 chu kỳ/lần đoán sai), đưa thời gian 64-bit `random`/`coprime` xuống **`68.6 – 68.9 ns` (nhanh gấp đôi Euclid: `2.02x – 2.08x`)** — giải thích trọn vẹn vì sao Binary GCD tối ưu vượt xa Euclid trên CPU hiện đại. Ngược lại trên tập `fibonacci` (có cấu trúc lặp tiền định nên bộ dự đoán nhánh của CPU đoán trúng gần 100%), bản `ctz` đạt đỉnh **`9.77x – 10.13x`** so với Euclid 64-bit.
+- **Từ `naive` sang `ctz`:** Thay vòng lặp `while ((b & 1) == 0) b >>= 1` bằng lệnh phần cứng `TZCNT`/`BSF` (`__builtin_ctzll`) giúp rút thời gian 64-bit `random` ở `-O3` từ `363.1 ns` xuống `155.4 ns` (gần bằng `euclid` `148.0 ns`), nhưng vẫn còn nhánh `if (a > b)` khó dự đoán.
+- **Bản của Hiếu (`stein_ctz`):** ngang với bản mẫu `ctz` (64-bit `random` ở `-O3`: `157.8 ns` so với `155.4 ns`), vì hai bản dùng cùng thuật toán. Ở `-O0` bản này nhanh hơn (`282.6 ns` so với `328.9 ns`).
+- **Từ `ctz` sang `branchless`:** Xóa nhánh `if (a > b)` bằng mặt nạ bit đưa thời gian 64-bit `random`/`coprime` ở `-O3` xuống **`75.6 – 77.6 ns`** (nhanh hơn Euclid `1.95x – 1.96x`). Lý do hợp lý nhất là không còn đoán sai nhánh; nhóm chưa đo trực tiếp số lần đoán sai. Trên tập `fibonacci`, bản `ctz` đạt **`9.89x – 10.34x`** so với Euclid 64-bit (`-O3`, `-O2`).
+- **Ảnh hưởng của cặp lặp lại (`gcd_repeat_pairs.csv`, `./gcd_ctz_bench_O3 --repeat`):** tập `fibonacci` chỉ có tối đa 10 cặp khác nhau lặp lại nhiều lần. Thử với số `random` 64-bit, vẫn 1.000 lời gọi mỗi lượt nhưng ít cặp khác nhau hơn:
+
+  | Số cặp khác nhau | `euclid` | `naive` | `ctz` | `branchless` | `stein_ctz` |
+  | ---: | ---: | ---: | ---: | ---: | ---: |
+  | 1000 | 154.4 | 368.5 | 158.3 | 78.5 | 165.2 |
+  | 100 | 108.6 | 234.4 | 40.2 | 68.7 | 41.1 |
+  | 10 | 103.1 | 74.3 | 40.0 | 67.4 | 41.0 |
+
+  Khi chỉ còn 10 cặp, `naive` giảm từ `368.5` xuống `74.3 ns` và `ctz` từ `158.3` xuống `40.0 ns`, còn `branchless` chỉ từ `78.5` xuống `67.4 ns`. Vì vậy các bản có rẽ nhánh trông nhanh hơn thực tế trên tập `fibonacci`; `branchless` ít bị ảnh hưởng mà vẫn nhanh hơn Euclid `5.45x` (64-bit, `-O3`).
 
 ---
 
@@ -204,6 +223,6 @@ make clean
 | `pornin_25519.h`<br>`pornin_25519.c` | Nguyễn Đức Hoàng | Gemini / Google Antigravity | Hỗ trợ cài đặt khung số học 4-limb `u256_t`, chuỗi mũ FLT, Algorithm 1 (509 bước) và Algorithm 2 Pornin ($k=31$, nén hệ số vào `uint64_t`, `pornin_modinv_u64` với $k=20$). | Tự kiểm tra toán học hằng số $2^{-510} \equiv 361^{-1} \pmod{2^{255}-19}$, phát hiện và **sửa lỗi tràn bit nhớ 64-bit khi cộng tích chéo trong `fe25519_sqr`**, kiểm chứng độ lệch giải nén $(2^{31}-1)$ và bản sửa lỗi Tim Taubert ($k-1=30$). |
 | `pornin_test.c`<br>`pornin_proof_verify.csv` | Nguyễn Đức Hoàng | Gemini / Google Antigravity | Sinh khung kiểm thử vector cố định, 10.000 mẫu ngẫu nhiên `xorshift64*` và hàm xuất bảng trace Phụ lục A. | Thiết kế bộ test hợp số lẻ 64-bit ($15$, $(10^9+7)(10^9+9)$, $2^{64}-1$) gồm cả phần tử không khả nghịch; ép chế độ ghi nhị phân `"wb"` (LF) để CSV tất định (SHA-256 cố định trên Windows; thiết kế để tái sinh trùng byte-for-byte trên Ubuntu). |
 | `pornin_bench.c`<br>`pornin_bench_summary.csv` | Hoàng Minh Hiếu & Nguyễn Đức Hoàng | Claude Code (Hiếu); Gemini / Google Antigravity (Hoàng) | Claude: hướng dẫn cách đo theo bài báo; viết bản nháp làm mẫu (`55159c9`), gồm hàm `flt_5x51`; hỗ trợ tìm nguyên nhân tỷ lệ FLT/Pornin lệch và chạy đo trên máy Hiếu (`5f8c87d`). Antigravity: hỗ trợ Hoàng bổ sung header metadata & cột cấu hình CSV. | Hiếu: chọn bài báo Pornin (2020), quyết định thêm `flt_5x51`; viết một bản GCD với số vòng cố định, so hai bản, chọn bản mẫu của Claude; duyệt kết quả. Hoàng: phát hiện và bổ sung `fe25519_reduce()` đầu vào cho `flt_5x51`, chạy đo thực tế trên i9-12900H và phân tích sai khác Invariant TSC vs core cycles. |
-| `gcd_ctz_bench.c`<br>`gcd_ctz_bench_O0.csv`<br>`gcd_ctz_bench_O2.csv`<br>`gcd_ctz_bench_O3.csv` | Hoàng Minh Hiếu | Claude Code; Gemini (kế hoạch tuần 2) | Hướng dẫn cách dùng `ctz` (theo Lemire/Corderoy) và bỏ rẽ nhánh; viết bản nháp làm mẫu; hỗ trợ kiểm tra (200.289 cặp cho bản mẫu, 100.000 cặp cho bản của Hiếu) và chạy đo ở `-O0/-O2/-O3`. | Học theo bản mẫu, viết lại một bản Binary GCD dùng `ctz`, đúng trên 100.000 cặp. So hai bản, chọn bản mẫu vì tối ưu hơn. Chuẩn bị máy đo, duyệt kết quả. |
+| `gcd_ctz_bench.c`<br>`gcd_ctz_bench_O0.csv`<br>`gcd_ctz_bench_O2.csv`<br>`gcd_ctz_bench_O3.csv`<br>`gcd_repeat_pairs.csv` | Hoàng Minh Hiếu | Claude Code; Gemini (kế hoạch tuần 2) | Hướng dẫn cách dùng `ctz` (theo Lemire/Corderoy) và bỏ rẽ nhánh; viết bản mẫu gồm `ctz`, `branchless`, chương trình đo và phép thử `--repeat`; ghép hàm của Hiếu vào chương trình đo; hỗ trợ kiểm tra 200.289 cặp và chạy đo ở `-O0/-O2/-O3`. | Học theo bản mẫu, viết hàm `gcd_stein_ctz` (`c040617`): đúng trên 200.289 cặp, tốc độ ngang bản mẫu `ctz` trên số random. Bản mẫu `branchless` nhanh hơn nên chọn làm bản tối ưu. Chuẩn bị máy đo, duyệt kết quả. |
 | `plot_lame.py`<br>`lame_steps_vs_bits.png` | Hoàng Minh Hiếu & Nguyễn Đức Hoàng | Claude Code (Hiếu); Gemini / Google Antigravity (Hoàng) | Claude: hướng dẫn cách so số bước với cận Lamé; viết bản nháp làm mẫu và vẽ đồ thị. Antigravity: bổ sung `matplotlib.use("Agg")`. | Hiếu: viết một chương trình C vẽ biểu đồ ra SVG, so hai bản, chọn bản mẫu của Claude; duyệt kết quả. Hoàng: kiểm tra khớp cột CSV Tuần 1 và thêm backend `Agg` cho môi trường Linux headless. |
 | `README_week2.md` | Nguyễn Đức Hoàng & Hoàng Minh Hiếu | Gemini / Google Antigravity (Hoàng); Claude Code (Hiếu) | Antigravity hỗ trợ Hoàng dựng khung 6 mục, trích bảng commit từ `git log --stat`, tổng hợp số liệu từ các file CSV và soạn phần phân tích; Claude hỗ trợ Hiếu lấy và điền cấu hình máy ở Bảng 4c, 4d, soạn các dòng khai báo AI của Hiếu, đối chiếu lại số liệu các bảng 4b, 4c, 4d với CSV. | Hoàng đối chiếu từng con số với CSV gốc, kiểm tra SHA-256 thực tế của `pornin_proof_verify.csv` và chỉnh các khẳng định về Linux cho trung thực; Hiếu xác nhận cấu hình máy và các dòng khai báo AI của mình. |
