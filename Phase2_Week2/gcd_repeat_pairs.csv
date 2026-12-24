@@ -1,0 +1,16 @@
+distinct_pairs,algorithm,mean_ns
+1000,euclid,154.445
+1000,naive,368.477
+1000,ctz,158.304
+1000,branchless,78.499
+1000,stein_ctz,165.198
+100,euclid,108.598
+100,naive,234.421
+100,ctz,40.200
+100,branchless,68.704
+100,stein_ctz,41.095
+10,euclid,103.088
+10,naive,74.333
+10,ctz,40.007
+10,branchless,67.425
+10,stein_ctz,41.011

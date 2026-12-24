@@ -10,7 +10,8 @@
    Dung chung bo so voi tuan 1 (inputs.c, seed 20261218).
    build: gcc -std=c11 -O3 -o gcd_ctz_bench gcd_ctz_bench.c ../Phase2_Week1/gcd.c ../Phase2_Week1/inputs.c
    chay : ./gcd_ctz_bench [ten_file.csv]     (mac dinh gcd_ctz_bench.csv)
-          ./gcd_ctz_bench --check            (chi kiem tra dung sai, khong do) */
+          ./gcd_ctz_bench --check            (chi kiem tra dung sai, khong do)
+          ./gcd_ctz_bench --repeat [file]    (thu cap so lap lai, mac dinh gcd_repeat_pairs.csv) */
 
 #include "timer_portable.h"
 #include <stdio.h>
@@ -187,10 +188,56 @@ static int cmp_double(const void *x, const void *y)
     return (a > b) - (a < b);
 }
 
+/* Nhom fibonacci chi co vai cap khac nhau, lap lai nhieu lan. Phep thu nay xem viec lap
+   lai do co lam ket qua nhanh hon khong: van la so random 64-bit, moi luot van 1000 lan goi,
+   nhung chi dung 1000, 100 hoac 10 cap khac nhau. Do tren nhieu nhom roi lay trung binh. */
+static int run_repeat(const char *path)
+{
+    static uint64_t a0[NPAIRS], b0[NPAIRS];
+    const int sizes[] = { 1000, 100, 10 };
+    FILE *csv = fopen(path, "w");
+    if (!csv) {
+        printf("khong mo duoc file %s\n", path);
+        return 1;
+    }
+    fprintf(csv, "distinct_pairs,algorithm,mean_ns\n");
+    rng_seed(SEED);
+    make_pairs(CAT_RANDOM, 64, NPAIRS, a0, b0);
+
+    for (int s = 0; s < 3; s++) {
+        int size = sizes[s], groups = NPAIRS / size;
+        double sum[NALGO] = { 0 };
+        if (groups > 20) groups = 20;
+        for (int g = 0; g < groups; g++) {
+            for (int i = 0; i < NPAIRS; i++) {
+                A[i] = a0[g * size + i % size];
+                B[i] = b0[g * size + i % size];
+            }
+            for (int k = 0; k < NALGO; k++) {
+                double t[RUNS];
+                for (int r = 0; r < RUNS; r++) t[r] = time_one(64, k);
+                qsort(t, RUNS, sizeof(double), cmp_double);
+                sum[k] += t[RUNS / 2];
+            }
+        }
+        printf("%4d cap khac nhau:", size);
+        for (int k = 0; k < NALGO; k++) {
+            printf("  %s %.1f", NAMES[k], sum[k] / groups);
+            fprintf(csv, "%d,%s,%.3f\n", size, NAMES[k], sum[k] / groups);
+        }
+        printf("\n");
+    }
+    fclose(csv);
+    printf("da ghi %s\n", path);
+    return 0;
+}
+
 int main(int argc, char **argv)
 {
     if (check_all() != 0) return 1;
     if (argc > 1 && strcmp(argv[1], "--check") == 0) return 0;
+    if (argc > 1 && strcmp(argv[1], "--repeat") == 0)
+        return run_repeat(argc > 2 ? argv[2] : "gcd_repeat_pairs.csv");
 
     const char *path = argc > 1 ? argv[1] : "gcd_ctz_bench.csv";
     FILE *csv = fopen(path, "w");
