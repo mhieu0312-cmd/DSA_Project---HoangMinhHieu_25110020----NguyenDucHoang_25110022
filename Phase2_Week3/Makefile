@@ -19,18 +19,16 @@ endif
 
 GCC_VER := $(shell $(CC) -dumpfullversion -dumpversion)
 
-SELFTEST_BIN   := bigint_selftest$(EXE)
-PAIRWISE_BIN   := rsa_pairwise_test$(EXE)
-BATCH_TEST_BIN := batch_gcd_test$(EXE)
-
-# Upcoming target for Step 4:
-# BATCH_BENCH_BIN := batch_gcd_bench$(EXE)
+SELFTEST_BIN    := bigint_selftest$(EXE)
+PAIRWISE_BIN    := rsa_pairwise_test$(EXE)
+BATCH_TEST_BIN  := batch_gcd_test$(EXE)
+BATCH_BENCH_BIN := batch_gcd_bench$(EXE)
 
 OBJS := bigint.o rsa_dataset.o pairwise_gcd.o batch_gcd.o
 
-.PHONY: all env bigint_selftest rsa_pairwise_test batch_gcd_test test clean
+.PHONY: all env bigint_selftest rsa_pairwise_test batch_gcd_test batch_gcd_bench test bench clean
 
-all: env $(SELFTEST_BIN) $(PAIRWISE_BIN) $(BATCH_TEST_BIN)
+all: env $(SELFTEST_BIN) $(PAIRWISE_BIN) $(BATCH_TEST_BIN) $(BATCH_BENCH_BIN)
 
 env:
 	@echo "=============================================================="
@@ -60,6 +58,9 @@ $(PAIRWISE_BIN): rsa_pairwise_test.c rsa_dataset.o pairwise_gcd.o rsa_dataset.h 
 $(BATCH_TEST_BIN): batch_gcd_test.c batch_gcd.o bigint.o rsa_dataset.o pairwise_gcd.o batch_gcd.h bigint.h rsa_dataset.h pairwise_gcd.h
 	$(CC) $(CFLAGS) batch_gcd_test.c batch_gcd.o bigint.o rsa_dataset.o pairwise_gcd.o -o $(BATCH_TEST_BIN) $(LDFLAGS)
 
+$(BATCH_BENCH_BIN): batch_gcd_bench.c batch_gcd.o bigint.o rsa_dataset.o pairwise_gcd.o batch_gcd.h bigint.h rsa_dataset.h pairwise_gcd.h ../Phase2_Week2/timer_portable.h
+	$(CC) $(CFLAGS) -DBUILD_FLAGS="\"$(CFLAGS)\"" batch_gcd_bench.c batch_gcd.o bigint.o rsa_dataset.o pairwise_gcd.o -o $(BATCH_BENCH_BIN) $(LDFLAGS)
+
 bigint_selftest: env $(SELFTEST_BIN)
 	$(RUN_PREFIX)$(SELFTEST_BIN)
 
@@ -69,6 +70,9 @@ rsa_pairwise_test: env $(PAIRWISE_BIN)
 batch_gcd_test: env $(BATCH_TEST_BIN)
 	$(RUN_PREFIX)$(BATCH_TEST_BIN)
 
+batch_gcd_bench: env $(BATCH_BENCH_BIN)
+	$(RUN_PREFIX)$(BATCH_BENCH_BIN)
+
 test: env $(SELFTEST_BIN) $(PAIRWISE_BIN) $(BATCH_TEST_BIN)
 	@echo ">>> [1/3] Running bigint_selftest <<<"
 	$(RUN_PREFIX)$(SELFTEST_BIN)
@@ -77,10 +81,9 @@ test: env $(SELFTEST_BIN) $(PAIRWISE_BIN) $(BATCH_TEST_BIN)
 	@echo ">>> [3/3] Running batch_gcd_test <<<"
 	$(RUN_PREFIX)$(BATCH_TEST_BIN)
 
-# --- Upcoming target (Step 4) ---
-# batch_gcd_bench: env $(BATCH_BENCH_BIN)
-# 	$(RUN_PREFIX)$(BATCH_BENCH_BIN)
+bench: env $(BATCH_BENCH_BIN)
+	$(RUN_PREFIX)$(BATCH_BENCH_BIN)
 
 # Only remove object files and executables; NEVER remove .csv or .png files
 clean:
-	rm -f $(OBJS) $(SELFTEST_BIN) $(PAIRWISE_BIN) $(BATCH_TEST_BIN)
+	rm -f $(OBJS) $(SELFTEST_BIN) $(PAIRWISE_BIN) $(BATCH_TEST_BIN) $(BATCH_BENCH_BIN)
