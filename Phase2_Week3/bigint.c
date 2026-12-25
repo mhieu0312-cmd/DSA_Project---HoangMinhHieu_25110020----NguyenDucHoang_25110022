@@ -543,21 +543,24 @@ static void u64_mul_karatsuba(uint64_t *out,
     /* z2 = a1 * b1 directly into out[2*m .. an + bn - 1] */
     u64_mul_karatsuba(out + 2U * m, a + m, a1n, b + m, b1n, scratch);
 
-    /* sa = a0 + a1 (length <= a1n + 1), sb = b0 + b1 (length <= m + 1) */
+    /* sa = a0 + a1 (length <= a1n + 1), sb = b0 + b1 (length <= max(b0n, b1n) + 1) */
     uint64_t *sa = scratch;
     uint64_t ca = u64_add(sa, a + m, a1n, a, a0n);
     size_t sa_len = a1n;
     if (ca) sa[sa_len++] = ca;
     sa_len = u64_norm_len(sa, sa_len);
 
+    size_t bmax = (b0n >= b1n) ? b0n : b1n;
     uint64_t *sb = sa + (a1n + 1U);
-    uint64_t cb = u64_add(sb, b, b0n, b + m, b1n);
-    size_t sb_len = b0n;
+    uint64_t cb = (b0n >= b1n)
+                  ? u64_add(sb, b, b0n, b + m, b1n)
+                  : u64_add(sb, b + m, b1n, b, b0n);
+    size_t sb_len = bmax;
     if (cb) sb[sb_len++] = cb;
     sb_len = u64_norm_len(sb, sb_len);
 
-    uint64_t *z1 = sb + (b0n + 1U);
-    size_t z1_cap = (a1n + 1U) + (b0n + 1U);
+    uint64_t *z1 = sb + (bmax + 1U);
+    size_t z1_cap = (a1n + 1U) + (bmax + 1U);
     uint64_t *next_scratch = z1 + z1_cap;
 
     if (sa_len > 0U && sb_len > 0U) {
@@ -969,16 +972,28 @@ static void bi_divmod_barrett_2n1n(bigint_t *q_out, bigint_t *r_out,
 
     bi_mul(&prod, &q_est, bn);
 
-    /* At most 2 decrements if q_est overshot slightly */
+    /* At most 2 decrements if q_est overshot slightly (hard cap prevents runaway) */
+    int adj_down = 0;
     while (bi_cmp(&prod, an) > 0) {
+        if (++adj_down > 16) {
+            fprintf(stderr, "bigint: barrett downward adjustment overflow (n=%llu)\n",
+                    (unsigned long long)n);
+            exit(1);
+        }
         bi_sub_u64_inplace(&q_est, 1ULL);
         bi_sub(&prod, &prod, bn);
     }
 
     bi_sub(&rem, an, &prod);
 
-    /* At most 4 increments if q_est undershot slightly */
+    /* At most 4 increments if q_est undershot slightly (hard cap prevents runaway) */
+    int adj_up = 0;
     while (bi_cmp(&rem, bn) >= 0) {
+        if (++adj_up > 16) {
+            fprintf(stderr, "bigint: barrett upward adjustment overflow (n=%llu)\n",
+                    (unsigned long long)n);
+            exit(1);
+        }
         bi_sub(&rem, &rem, bn);
         bi_add_u64_inplace(&q_est, 1ULL);
     }
@@ -1377,28 +1392,54 @@ int bi_run_selftest(void)
     printf("[3] Fast Newton vs Knuth D (%d trials, %d Newton hits): %s (%.1f ms)\n",
            N_TRIALS, newton_hits, div_fails == 0 ? "PASS" : "FAIL", t_div_ms);
 
-    /* 4. Large-scale Batch GCD root sanity test (16,384-limb mul/sqr & 16,384/8,192 div) */
+    /* 4. Large-scale division checks: 1024-limb & 2500-limb (vs Knuth D) + N=16384 root */
     int big_fails = 0;
+    double t_div1024 = 0.0, t_div2500 = 0.0;
     double t_big_mul = 0.0, t_big_sqr = 0.0, t_big_div = 0.0;
     {
-        bigint_t a, b, p, q, r, chk;
+        bigint_t a, b, p, q, r, qk, rk, chk;
         bi_init(&a); bi_init(&b); bi_init(&p);
-        bi_init(&q); bi_init(&r); bi_init(&chk);
+        bi_init(&q); bi_init(&r); bi_init(&qk); bi_init(&rk); bi_init(&chk);
 
+        /* 4a. 1024-limb & 2500-limb Newton vs Knuth D cross-check (both odd & even sizes) */
+        const size_t large_b[2] = { 1024U, 2500U };
+        const size_t large_a[2] = { 2049U, 5001U };
+        double *large_t[2] = { &t_div1024, &t_div2500 };
+
+        for (int li = 0; li < 2; li++) {
+            st_rand_bi(&a, large_a[li]);
+            st_rand_bi(&b, large_b[li]);
+
+            double t0 = st_now_ms();
+            bi_divmod(&q, &r, &a, &b);
+            *(large_t[li]) = st_now_ms() - t0;
+
+            bi_mul(&chk, &q, &b);
+            bi_add(&chk, &chk, &r);
+            bi_divmod_knuth(&qk, &rk, &a, &b);
+            if (bi_cmp(&chk, &a) != 0 || bi_cmp(&r, &b) >= 0 ||
+                bi_cmp(&q, &qk) != 0 || bi_cmp(&r, &rk) != 0) {
+                printf("FAIL [scale]: %llu/%llu Newton vs Knuth D mismatch\n",
+                       (unsigned long long)large_a[li], (unsigned long long)large_b[li]);
+                big_fails++;
+            }
+        }
+
+        /* 4b. N=16,384 root scale check (8192x8192 mul, 8192^2 sqr, 16384/8192 div) */
         st_rand_bi(&a, 8192U);
         st_rand_bi(&b, 8192U);
 
         double t0 = st_now_ms();
-        bi_mul(&p, &a, &b); /* 16,384-limb product (equivalent to N = 16,384 64-bit keys) */
+        bi_mul(&p, &a, &b);
         t_big_mul = st_now_ms() - t0;
 
         t0 = st_now_ms();
-        bi_sqr(&chk, &b); /* 16,384-limb square P_c^2 */
+        bi_sqr(&chk, &b);
         t_big_sqr = st_now_ms() - t0;
 
         st_rand_bi(&a, 16384U);
         t0 = st_now_ms();
-        bi_divmod(&q, &r, &a, &b); /* 16,384-limb by 8,192-limb Newton division */
+        bi_divmod(&q, &r, &a, &b);
         t_big_div = st_now_ms() - t0;
 
         bi_mul(&chk, &q, &b);
@@ -1409,10 +1450,12 @@ int bi_run_selftest(void)
         }
 
         bi_free(&a); bi_free(&b); bi_free(&p);
-        bi_free(&q); bi_free(&r); bi_free(&chk);
+        bi_free(&q); bi_free(&r); bi_free(&qk); bi_free(&rk); bi_free(&chk);
     }
     fails += big_fails;
-    printf("[4] Batch GCD scale check (N=16384 root): %s\n", big_fails == 0 ? "PASS" : "FAIL");
+    printf("[4] Large-scale checks (1024L, 2500L vs Knuth D, N=16384): %s\n",
+           big_fails == 0 ? "PASS" : "FAIL");
+    printf("    2049/1024 div: %.1f ms | 5001/2500 div: %.1f ms\n", t_div1024, t_div2500);
     printf("    8192x8192 mul: %.1f ms | 8192^2 sqr: %.1f ms | 16384/8192 div: %.1f ms\n",
            t_big_mul, t_big_sqr, t_big_div);
 
