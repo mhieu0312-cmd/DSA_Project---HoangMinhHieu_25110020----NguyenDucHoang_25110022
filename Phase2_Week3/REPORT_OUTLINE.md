@@ -75,7 +75,7 @@ Cuối mỗi yêu cầu có một đoạn Self-Explanation: làm gì, vì sao l�
 ## Chương 5. Chạy lại trên nhiều máy
 - Bảng cấu hình: máy Hiếu (i5-13450HX, Windows 11, gcc 16.2.0), máy Hoàng (i9-12900H, Windows, gcc 16.1.0), Ubuntu 24.04 trong WSL2 trên máy Hiếu (gcc 13.3.0).
 - Các file kết quả không phụ thuộc máy (Lamé, đếm phép toán, Extended GCD, kiểm chứng Pornin) chạy lại trên Ubuntu ra giống hệt.
-- [ ] Cần bổ sung: số đo thời gian trên Ubuntu.
+- Số đo thời gian trên Ubuntu: thư mục `ubuntu_wsl2` (đo 2 lượt, lưu lượt 1). FLT / Pornin 1.54; 16.384 khóa: Batch GCD nhanh hơn Euclid 85.1 lần, nhanh hơn bản bỏ rẽ nhánh 40.9 lần; 32.768 khóa: 0.79 s.
 
 ## Chương 6. Kết luận
 - Trả lời câu hỏi chính: Binary GCD chỉ thắng khi dùng `ctz` và bỏ rẽ nhánh; bản viết đơn giản thì thua Euclid với số ngẫu nhiên.
