@@ -132,10 +132,39 @@ Khác bài báo: nhóm viết C thường, bài báo dùng hợp ngữ; nhóm kh
 
 ## 4. Yêu cầu 5: tìm khóa RSA yếu
 ### 4.1 Bài toán và dữ liệu
-[VIẾT, Hiếu] Hai khóa dùng chung một số nguyên tố thì GCD làm lộ số đó. Dữ liệu là khóa 64-bit nhóm sinh ra để mô phỏng, 5% khóa yếu. Khóa thật dài từ 2048 bit.
+Mỗi khóa RSA có số N = p x q, với p và q là hai số nguyên tố bí mật. N được công khai. RSA an toàn vì từ N rất khó tìm ra p và q.
+
+Nhưng nếu hai khóa lỡ dùng chung một số nguyên tố thì chỉ cần tính GCD của hai số N là ra ngay số đó. Heninger và cộng sự (2012) quét các khóa trên Internet và tìm được khóa bí mật RSA của 0,50% máy chủ TLS theo cách này. Nguyên nhân là các máy đó tạo số ngẫu nhiên không đủ tốt nên bị trùng số nguyên tố.
+
+Ví dụ hai khóa 77 và 91. GCD(77, 91) = 7, nên 77 = 7 x 11. Có p và q rồi thì tính được khóa bí mật:
+- phi = (7 - 1) x (11 - 1) = 60.
+- Lấy e = 7, tìm d sao cho e x d chia 60 dư 1, được d = 43. Bước này dùng Extended GCD ở mục 2.4.
+- Thử lại với m = 2: mã hóa ra 2^7 mod 77 = 51, giải mã ra 51^43 mod 77 = 2, đúng số ban đầu.
+
+Dữ liệu của nhóm là khóa tự sinh để mô phỏng (`rsa_dataset.c`):
+- N dài 64 bit, p và q là số nguyên tố 32 bit, e = 65537.
+- Từ 256 đến 32.768 khóa, trong đó khoảng 5% là khóa yếu.
+- Trong các khóa yếu có 2 khóa trùng hoàn toàn để thử trường hợp đặc biệt.
+- Biết trước khóa nào yếu nên kiểm tra được chương trình có tìm đúng và đủ không.
+
+Hạn chế: khóa RSA thật dài từ 2048 bit và nhóm không dùng khóa thật. Khóa 64 bit được chọn để dùng lại được các hàm GCD 64 bit của tuần 1 và tuần 2.
 
 ### 4.2 Cách 1: tính từng cặp
-[VIẾT, Hiếu] n(n-1)/2 lần gọi GCD. Ví dụ tính tay: 77, 91, 221, 437 cho ra 7, 13, 13, 0.
+Cách đơn giản nhất là lấy từng cặp khóa ra tính GCD. Nếu GCD lớn hơn 1 thì hai khóa đó dùng chung một số nguyên tố, và GCD chính là số bị lộ.
+
+Ví dụ với 4 khóa 77 = 7 x 11, 91 = 7 x 13, 221 = 13 x 17, 437 = 19 x 23:
+
+| Cặp | GCD | Kết luận |
+|---|---|---|
+| 77 và 91 | 7 | cả hai khóa đều yếu |
+| 91 và 221 | 13 | cả hai khóa đều yếu |
+| 4 cặp còn lại | 1 | không có thừa số chung |
+
+Kết quả ghi lại cho 4 khóa là 7, 13, 13, 0. Số 0 nghĩa là khóa an toàn. Khóa 91 bị lộ cả 7 và 13, chương trình giữ số lớn hơn. Giữ số lớn hơn còn giúp nhận ra khóa trùng: khi hai khóa giống hệt nhau, GCD bằng chính khóa đó nên luôn lớn hơn mọi thừa số.
+
+Với n khóa thì có n(n-1)/2 cặp, nên số lần gọi GCD là O(n^2). Với 16.384 khóa là 134.209.536 cặp. Số khóa tăng gấp đôi thì thời gian tăng khoảng 4 lần: từ 8.192 lên 16.384 khóa, bản Euclid tăng từ 7,6 giây lên 30,4 giây (máy Hoàng).
+
+Nhóm chạy cách này với hai hàm GCD: Euclid của tuần 1 và bản bỏ rẽ nhánh của tuần 2. Bản bỏ rẽ nhánh nhanh hơn khoảng 2,3 lần, nhưng số cặp vẫn giữ nguyên nên thời gian vẫn tăng theo n^2. Muốn nhanh hơn nhiều thì phải đổi thuật toán, đó là Batch GCD ở mục 4.3.
 
 ### 4.3 Cách 2: Batch GCD
 [VIẾT, Hoàng] Cây tích, cây số dư, GCD ở lá. Vẽ ví dụ 4 khóa.
@@ -201,7 +230,7 @@ Công cụ: Claude Code (Hiếu), Gemini / Google Antigravity (Hoàng). Bảng t
 | Tuần 3, phần Hoàng | [VIẾT, theo README tuần 3] | | |
 | Tuần 3, phần Hiếu | [VIẾT, ghi theo đúng code đang có trên repo] | | |
 | Đo trên Ubuntu | Claude Code build và chạy chương trình đo | [VIẾT] | Chạy 2 lượt, so hai lượt |
-| Báo cáo này | Claude Code tạo khung và điền số từ CSV | [VIẾT] | [VIẾT] |
+| Báo cáo này | Claude Code tạo khung, điền số từ CSV, viết nháp mục 4.1, 4.2 | [VIẾT] | [VIẾT] |
 
 ## 9. Tài liệu tham khảo
 1. G. Lamé (1844), Note sur la limite du nombre des divisions dans la recherche du plus grand commun diviseur entre deux nombres entiers, Comptes Rendus 19, 867-870.
