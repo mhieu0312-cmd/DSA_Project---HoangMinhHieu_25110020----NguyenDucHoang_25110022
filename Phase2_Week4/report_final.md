@@ -42,9 +42,13 @@ Kiểm tra trên Fibonacci 32/64-bit, vét cạn 1 <= b <= a <= 2000 và 100.000
 
 ![Số bước Euclid theo số bit](../Phase2_Week2/lame_steps_vs_bits.png)
 
-> **Self-Explanation** ([người viết])
+> **Self-Explanation** (Nguyễn Đức Hoàng)
 >
-> [VIẾT, Hoàng] Vì sao Fibonacci là trường hợp xấu nhất? Con số 1,44 từ đâu ra?
+> Hai số Fibonacci liên tiếp $(F_{k+1}, F_k)$ là trường hợp xấu nhất của thuật toán Euclid vì ở mọi bước chia lấy dư, thương nguyên đều đạt giá trị nhỏ nhất có thể là $q = 1$, khiến số dư giảm chậm nhất ($F_{k+1} \bmod F_k = F_{k-1}$). Nếu dùng phép quy nạp ngược từ trạng thái dừng ($r_m \ge 1 = F_2$, $r_{m-1} \ge 2 = F_3$), bất kỳ cặp nào cần $m$ phép chia đều buộc số nhỏ hơn $b \ge F_{m+1}$.
+>
+> Hằng số $1{,}44$ xuất phát trực tiếp từ công thức Binet $F_k \approx \varphi^k / \sqrt{5}$ với tỷ lệ vàng $\varphi = (1+\sqrt{5})/2 \approx 1{,}61803$. Lấy logarit hai vế suy ra số bước $m \le \log_\varphi(b) + 1 = \frac{\log_2(b)}{\log_2(\varphi)} + 1 \approx 1{,}4404 \cdot \text{số bit} + 1$. Với hệ cơ số 10, vì $\log_{10}(\varphi) \approx 0{,}20899 > 1/5$ nên mỗi chữ số thập phân của $b$ tốn không quá $5$ phép chia — đó chính là phát biểu của Định lý Lamé.
+>
+> Dữ liệu chạy từ `lame_verify.c` xác nhận cận này là chặt: với 64-bit, cặp $(F_{93}, F_{92})$ có $b = F_{92}$ dài 63 bit cần đúng 91 bước (khớp sát $\lfloor 1{,}4404 \times 63 \rfloor = 90$ và bằng đúng $\lfloor \log_\varphi(F_{92}) \rfloor + 1 = 91$). Ngược lại, trên 100.000 cặp ngẫu nhiên 64-bit, ca lớn nhất chỉ tốn 60 bước và trung bình khoảng 37 bước, phù hợp với kết quả trung bình lý thuyết $\frac{12\ln 2}{\pi^2}\ln N \approx 0{,}584 \cdot \text{số bit}$ (Knuth, TAOCP Vol. 2, Sec. 4.5.2).
 
 ### 2.3 Yêu cầu 2: đếm phép toán
 Trung bình mỗi lần gọi, 1000 cặp mỗi nhóm (`bit_accounting_summary.csv`).
@@ -60,16 +64,22 @@ Trung bình mỗi lần gọi, 1000 cặp mỗi nhóm (`bit_accounting_summary.c
 | 64 | structured | 1,3 | 4,1 | 1,0 | 22,1 |
 | 64 | fibonacci | 86,6 | 82,6 | 42,4 | 489,9 |
 
-> **Self-Explanation** ([người viết])
+> **Self-Explanation** (Nguyễn Đức Hoàng)
 >
-> [VIẾT, Hoàng] Binary nhiều phép toán hơn hẳn, vậy khi nào nó vẫn có lợi?
+> Trong Binary GCD, mỗi bước lặp đều loại đi ít nhất một bit 0 ở cuối của $a$ hoặc $b$ (hoặc trừ hai số lẻ thành số chẵn rồi dịch phải 1 bit), nên tổng độ dài bit của $(a, b)$ giảm tối thiểu 1 bit sau mỗi vòng lặp. Do đó thuật toán tốn $O(n)$ bước lặp với $n$ là số bit của đầu vào: trên từ máy cố định 32/64-bit, mỗi phép dịch/trừ là một thao tác đơn nên tổng chi phí là $O(n)$ phép toán từ máy; còn với số nguyên lớn $n$-bit tổng quát, mỗi phép trừ và dịch tốn $O(n)$ phép toán bit nên độ phức tạp mức bit là $O(n^2)$.
+>
+> Bảng `bit_accounting_summary.csv` cho thấy ở 64-bit `random`, Binary thực hiện 519,5 phép toán sơ cấp (gồm 88,3 lần dịch phải, 44,7 phép trừ, 134,7 phép `&`, 23,8 lần hoán đổi và 227,0 phép so sánh), nhiều gấp ~13,8 lần so với 37,5 phép chia lấy dư của Euclid. Tuy nhiên, trên CPU hiện đại mỗi phép dịch/trừ chỉ có độ trễ khoảng 1 chu kỳ, trong khi lệnh chia phần cứng `DIV` tốn hàng chục chu kỳ và khó pipeline. Vì vậy, Binary GCD bản dịch từng bit bị thua bởi chi phí vòng lặp và rẽ nhánh khó đoán, nhưng lại trở nên có lợi rõ rệt khi: (1) bỏ vòng dịch từng bit bằng lệnh phần cứng `TZCNT`/`ctz` và xóa rẽ nhánh so sánh bằng mặt nạ/lệnh `CMOV` (chứng minh ở mục 3), hoặc (2) chạy trên vi điều khiển không có bộ chia nhanh hay trên số nguyên lớn nhiều trăm bit (nơi phép chia đa từ rất đắt).
 
 ### 2.4 Yêu cầu 3: Extended GCD
 1034 trường hợp đều đúng, trong đó 1000 trường hợp sinh ngẫu nhiên. Có nghịch đảo modulo và phương trình Diophantine.
 
-> **Self-Explanation** ([người viết])
+> **Self-Explanation** (Nguyễn Đức Hoàng)
 >
-> [VIẾT, Hoàng] Hệ số Bezout là gì, dùng lại ở mục 4 để tính khóa bí mật d như thế nào?
+> Extended Euclid không chỉ tìm $g = \gcd(a, b)$ mà còn truy ngược các thương $q = \lfloor a / b \rfloor$ trong quá trình chia để tìm cặp hệ số Bézout $(x, y) \in \mathbb{Z}^2$ thỏa đồng nhất thức $ax + by = g$. Trường hợp quan trọng nhất trong mật mã học là khi $\gcd(e, \varphi(N)) = 1$: đẳng thức trở thành $ex + \varphi(N)y = 1$, suy ra $ex \equiv 1 \pmod{\varphi(N)}$, nghĩa là $d = x \bmod \varphi(N)$ chính là nghịch đảo modulo $e^{-1} \bmod \varphi(N)$.
+>
+> Trong `extended_gcd.c`, nhóm cài đặt song song cả bản lặp và bản đệ quy trên kiểu 64-bit có dấu (`int64_t`), rồi kiểm tra trực tiếp đẳng thức $ax + by = g$ bằng kiểu số nguyên 128-bit (`__int128`) để tuyệt đối không bị tràn số khi nhân hai toán hạng 64-bit. Toàn bộ 1.034 ca kiểm thử đều đạt (17 ca mẫu dương/âm/biên/Fibonacci, 8 ca nghịch đảo modulo gồm khóa RSA với $e = 65537$, 9 ca phương trình Diophantine tuyến tính $ax + by = c$, và 1.000 ca ngẫu nhiên 64-bit có dấu).
+>
+> Chính thuật toán này được nối thẳng sang mục 4: ngay khi Pairwise GCD hoặc Batch GCD tìm được một thừa số nguyên tố $p$ của khóa RSA yếu $N = p \cdot q$, hàm `rsa_recover_and_verify()` tính $q = N/p$, $\varphi(N) = (p - 1)(q - 1)$, gọi Extended GCD để khôi phục khóa bí mật $d = e^{-1} \bmod \varphi(N)$ và xác minh giải mã khép kín $(m^e)^d \equiv m \pmod N$.
 
 ### 2.5 Đo thời gian lần đầu
 Trung vị 5 lượt, đơn vị ns, máy Hiếu, `-O2`.
@@ -126,9 +136,11 @@ Nghịch đảo modulo 2^255 - 19, 100 phép nối tiếp, 2000 lượt, bỏ 10
 
 Khác bài báo: nhóm viết C thường, bài báo dùng hợp ngữ; nhóm không tắt TurboBoost.
 
-> **Self-Explanation** ([người viết])
+> **Self-Explanation** (Nguyễn Đức Hoàng)
 >
-> [VIẾT, Hoàng] Ý tưởng chính của Pornin? Vì sao phải viết FLT kiểu 5x51 thì mới so công bằng?
+> Với số 255-bit ($p = 2^{255} - 19$), Binary GCD cổ điển (Algorithm 1) phải lặp cố định 509 bước trên toàn bộ 4 limb 64-bit, khiến chi phí truy cập và cộng/trừ số lớn lặp lại quá nhiều. Ý tưởng lõi của Pornin (2020) là ở mỗi vòng ngoài, chỉ trích ra hai giá trị xấp xỉ 62-bit gồm 31 bit cao nhất và 31 bit thấp nhất của $(a, b)$, rồi chạy liên tiếp $k - 1 = 30$ bước Binary GCD cục bộ hoàn toàn trong thanh ghi 64-bit (đúng bản đã hiệu đính của Tim Taubert) để tích lũy ma trận hệ số cập nhật $2 \times 2$ $(f_0, g_0, f_1, g_1)$ nén gọn bằng độ lệch $2^{31} - 1$. Chỉ sau 30 bước đó, thuật toán mới cập nhật lại $(a, b)$ và $(u, v)$ kích thước 255-bit đúng một lần, nhờ vậy giảm số lần thao tác số lớn gần 30 lần (17 vòng ngoài thay vì 509 bước) trong khi vẫn giữ luồng thực thi hằng số thời gian (constant-time).
+>
+> Khi đo đối chiếu với Fermat's Little Theorem ($y^{p-2} \bmod p$, 254 phép bình phương + 11 phép nhân), việc viết thêm bản FLT biểu diễn `5x51` (5 limb 51-bit, dư 13 bit mỗi limb để trì hoãn nhớ `carry` sau mỗi phép nhân) là bắt buộc để so công bằng. Bài báo gốc so `pornin_opt` với bản FLT tối ưu trên trường $\mathbb{F}_{2^{255}-19}$; nếu nhóm chỉ so với FLT biểu diễn `4x64` đơn giản (bị nghẽn chuỗi nhớ liên tiếp), tỷ số nhảy vọt lên `2,74x–2,92x`, tạo ảo giác nhanh vượt xa bài báo. Khi đặt ngang hàng với `flt_5x51`, kết quả của nhóm là `1,44x` (Windows Hoàng) và `1,54x` (Windows/Ubuntu Hiếu), chỉ lệch khoảng 2–5% so với `1,467x` của Pornin (2020) — mức sai lệch hoàn toàn hợp lý do nhóm viết bằng C11 thuần (không dùng hợp ngữ BMI2/ADX), dùng trình biên dịch khác và không tắt TurboBoost.
 
 ## 4. Yêu cầu 5: tìm khóa RSA yếu
 ### 4.1 Bài toán và dữ liệu
@@ -167,12 +179,33 @@ Với n khóa thì có n(n-1)/2 cặp, nên số lần gọi GCD là O(n^2). V�
 Nhóm chạy cách này với hai hàm GCD: Euclid của tuần 1 và bản bỏ rẽ nhánh của tuần 2. Bản bỏ rẽ nhánh nhanh hơn khoảng 2,3 lần, nhưng số cặp vẫn giữ nguyên nên thời gian vẫn tăng theo n^2. Muốn nhanh hơn nhiều thì phải đổi thuật toán, đó là Batch GCD ở mục 4.3.
 
 ### 4.3 Cách 2: Batch GCD
-[VIẾT, Hoàng] Cây tích, cây số dư, GCD ở lá. Vẽ ví dụ 4 khóa.
+Thuật toán Batch GCD của Bernstein (2004) — được Heninger và cộng sự (2012) dùng để quét hàng triệu khóa RSA trên Internet — thay vì tính $\binom{n}{2}$ cặp rời rạc, gom tất cả $n$ khóa vào một cây nhị phân để tính đồng loạt $\gcd(N_i, \prod_{j \ne i} N_j)$ qua 3 pha:
+
+1. **Product Tree (Cây tích, đi từ lá lên gốc):** Tầng lá là các khóa $P_{0,i} = N_i$. Mỗi nút cha ở tầng trên là tích hai nút con kề nhau (nếu số nút ở một tầng là lẻ thì đẩy thẳng nút cuối lên tầng trên), dừng ở gốc $P = \prod_{i=0}^{n-1} N_i$.
+2. **Remainder Tree (Cây số dư, đi từ gốc xuống lá):** Bắt đầu tại gốc với $R_{\text{root}} = P$. Khi đi xuống mỗi nút con $v$, tính $R_v = R_{\text{parent}} \bmod P_v^2$. Bằng quy nạp theo chiều sâu cây, tại mỗi lá $i$ ta thu được đúng $R_{0,i} = P \bmod N_i^2$.
+3. **Leaf GCD (Trích thừa số tại lá):** Vì $N_i \mid P$, nên $R_{0,i}$ chia hết cho $N_i$, và thương nguyên $z_i = R_{0,i} / N_i$ thỏa $z_i \equiv \prod_{j \ne i} N_j \pmod{N_i}$. Cuối cùng tính $g_i = \gcd(z_i, N_i)$ bằng Binary GCD 64-bit (`__builtin_ctzll`, quy ước $\gcd(0, N_i) = N_i$). Nếu $g_i > 1$, khóa $N_i$ dùng chung thừa số với ít nhất một khóa khác.
+
+**Ví dụ tính tay trên đúng 4 khóa của mục 4.2** ($N_0 = 77 = 7 \times 11$, $N_1 = 91 = 7 \times 13$, $N_2 = 221 = 13 \times 17$, $N_3 = 437 = 19 \times 23$):
+
+- *Pha 1 – Cây tích:*
+  - Tầng 1: $P_{1,0} = 77 \times 91 = 7.007$; $P_{1,1} = 221 \times 437 = 96.577$.
+  - Gốc: $P = 7.007 \times 96.577 = 676.715.039$.
+- *Pha 2 – Cây số dư:*
+  - Tầng 1: $R_{1,0} = 676.715.039 \bmod 7.007^2 = 38.440.402$; $R_{1,1} = 676.715.039 \bmod 96.577^2 = 676.715.039$ (vì $P < 96.577^2$).
+  - Tầng lá:
+    - $N_0 = 77$: $R_{0,0} = 38.440.402 \bmod 77^2 = 2.695 \Rightarrow z_0 = 2.695 / 77 = 35 \Rightarrow \gcd(35, 77) = \mathbf{7}$ (lộ thừa số $7$).
+    - $N_1 = 91$: $R_{0,1} = 38.440.402 \bmod 91^2 = 0 \Rightarrow z_1 = 0 \Rightarrow \gcd(0, 91) = \mathbf{91}$ (phát hiện yếu; kết quả ra chính $N_1$ vì $91 = 7 \times 13$ dùng chung **cả hai** thừa số với hai khóa khác là $77$ và $221$, khiến $91^2 \mid P$ nên $R_{0,1} = 0$ — đây là trường hợp đặc trưng của Batch GCD cần bước quét phụ trên tập khóa yếu vừa lọc để tách riêng $7$ và $13$).
+    - $N_2 = 221$: $R_{0,2} = 676.715.039 \bmod 221^2 = 22.984 \Rightarrow z_2 = 22.984 / 221 = 104 \Rightarrow \gcd(104, 221) = \mathbf{13}$ (lộ thừa số $13$).
+    - $N_3 = 437$: $R_{0,3} = 676.715.039 \bmod 437^2 = 111.872 \Rightarrow z_3 = 111.872 / 437 = 256 \Rightarrow \gcd(256, 437) = \mathbf{1}$ (an toàn).
+
+**Cài đặt thư viện số nguyên lớn thuần C11 (`bigint.h`, `bigint.c`):** Do không dùng thư viện ngoài như GMP, nhóm tự cài số nguyên không dấu độ dài tùy ý cơ số $2^{64}$ (`uint64_t` little-endian): nhân schoolbook cho số nhỏ (`< 32` limbs) và **Karatsuba** $O(n^{1{,}585})$ cho số lớn kèm bình phương tối ưu `bi_sqr`; chia lấy dư kết hợp fast-path 1 limb, **Knuth Algorithm D** (`< 64` limbs) và chia nhanh đệ quy **Newton-Raphson / Barrett** (`>= 64` limbs). Trong quá trình phát triển ở $N = 2.048$, nhóm gặp lỗi treo vòng lặp hiệu chỉnh phép chia do hàm nhân Karatsuba bị rơi limb cao nhất khi hai toán hạng có độ dài bằng nhau và lẻ (`b0n < b1n` truyền sai thứ tự vào `u64_add`). Lỗi này đã được sửa triệt để tại commit `737e839`, đồng thời bổ sung giới hạn an toàn cho vòng điều chỉnh Barrett và kiểm thử chia chéo với Knuth D lên tới kích thước 16.384/8.192 limbs.
 
 ### 4.4 Kiểm chứng
 - Ba cách cho cùng kết quả (`batch_gcd_verify.csv`).
 - Từ thừa số tìm được tính lại d rồi thử (m^e)^d = m (mod N).
 - Khóa trùng hoàn toàn thì không khôi phục được, vì GCD ra chính N.
+- Cả ba bộ kiểm thử tự động đều đạt 100% (0 lỗi, 0 cảnh báo): `bigint_selftest` (100% PASS, gồm 600 phép nhân Karatsuba vs. schoolbook, 600 phép chia Newton vs. Knuth D và chia quy mô 2049/1024, 5001/2500, 16384/8192 limbs), `rsa_pairwise_test` (727/727 PASS), và `batch_gcd_test` (26/26 PASS, gồm 10 ca biên $n = 0, 1, 2, 3, 5, 7$ và đối chiếu chéo `N = 64..2048`).
+- File kiểm chứng tất định `Phase2_Week3/batch_gcd_verify.csv` (mở chế độ nhị phân `"wb"`, thuần LF, 0 ký tự CR) tái lập trùng khớp từng byte trên Windows và Ubuntu Linux với mã SHA-256: `b5a713c2f88308ea585afd876309fa262e75f22478f2a454bdaf7d761c725290`.
 
 ### 4.5 Kết quả
 Đơn vị ms. Windows là máy Hoàng, Ubuntu là máy Hiếu. Hai máy khác nhau nên không dùng bảng này để so hai hệ điều hành.
@@ -192,9 +225,11 @@ Nhóm chạy cách này với hai hàm GCD: Euclid của tuần 1 và bản bỏ
 - Ở 32.768 khóa (máy Hoàng), cây số dư chiếm 94% thời gian.
 - Từ 10.000 khóa trở lên mỗi lượt chỉ đo 1 lần.
 
-> **Self-Explanation** ([người viết])
+> **Self-Explanation** (Nguyễn Đức Hoàng; [Hiếu đọc bổ sung/chốt chung phần Self-Explanation mục 4.5])
 >
-> [VIẾT, cả hai] Vì sao Batch GCD tăng chậm hơn? Vì sao đổi thuật toán có lợi hơn tối ưu từng lần gọi GCD?
+> Batch GCD tăng chậm hơn hẳn vì thay vì so từng cặp $O(N^2)$, thuật toán chỉ nhân và chia trên $\log_2 N$ tầng cây nhị phân với tổng độ dài bit mỗi tầng là $O(N)$. Nếu dùng phép nhân FFT $O(n \log n)$, độ phức tạp tổng đạt $O(N \log^2 N)$; trong cài đặt thuần C11 dùng Karatsuba $O(n^{1{,}585})$, khi tăng gấp đôi số khóa $N$, thời gian tăng theo hệ số xấp xỉ $2^{1{,}585} \approx 3{,}00$ — khớp sát số đo thực tế `2,84x–2,91x` từ $N = 1.024 \to 16.384$ trên máy Hoàng (hồi quy log-log cho độ dốc $\sim N^{1{,}53}$). Riêng bước từ $16.384 \to 32.768$, tỷ lệ nhích lên `3,50x` vì tích gốc vượt 2,08 triệu bit và các mảng trung gian vượt dung lượng cache L2/L3.
+>
+> Trong 3 pha của Batch GCD, Remainder Tree chiếm ~94% tổng thời gian (ở $N = 32.768$: `1.130,5 ms / 1.202,1 ms`) vì mỗi nút con phải bình phương $P_c^2$ rồi chia lấy dư số lớn, còn Product Tree chỉ tốn ~5–6% và bước GCD tại lá tốn dưới 1%. Kết quả này minh họa trực tiếp bài học cốt lõi về thiết kế giải thuật: tối ưu mức vi kiến trúc cho từng lần gọi GCD (bỏ rẽ nhánh) chỉ giảm được hệ số hằng khoảng `2,3x` nhưng không thay đổi đường cong $O(N^2)$, trong khi đổi sang thuật toán Batch GCD cho lợi ích tăng theo quy mô $N$ — đạt **88,6x** so với Euclid (và **38,1x** so với bản bỏ rẽ nhánh) tại 16.384 khóa, đồng thời mở rộng mượt tới 32.768 khóa chỉ trong 1,20 giây.
 
 ## 5. Chạy lại trên nhiều máy
 | | Máy Hiếu, Windows | Máy Hiếu, Ubuntu | Máy Hoàng, Windows |
@@ -218,28 +253,29 @@ Chi tiết trong `WORK_LOG.md`. Tuần 1 đến 3 không ghi giờ công nên ch
 | Người | Việc chính | Giờ tuần 4 |
 |---|---|---|
 | Hoàng Minh Hiếu | [VIẾT] | |
-| Nguyễn Đức Hoàng | [VIẾT] | |
+| Nguyễn Đức Hoàng | Tuần 1: `lame_verify.c`, `bit_accounting.c`, `extended_gcd.c`. Tuần 2: `timer_portable.h`, `pornin_25519.h/c`, `pornin_test.c`, hoàn thiện `pornin_bench.c`/`Makefile`/`README_week2.md`. Tuần 3: `bigint.h/c`, `batch_gcd.h/c`, `batch_gcd_test.c`, `batch_gcd_bench.c`, `Makefile`, `README_week3.md`. Tuần 4: `README.md` gốc, các phần Self-Explanation YC 1–4, mục 4.3/4.4/4.5 của báo cáo. | |
 
 ## 8. Khai báo sử dụng AI
 Công cụ: Claude Code (Hiếu), Gemini / Google Antigravity (Hoàng). Bảng theo từng file nằm trong README tuần 2 và tuần 3.
 
 | Phần | AI hỗ trợ gì | Nhóm làm gì | Kiểm tra bằng cách nào |
 |---|---|---|---|
-| Tuần 1 | [VIẾT] | [VIẾT] | [VIẾT] |
-| Tuần 2 | [VIẾT, theo README tuần 2] | | |
-| Tuần 3, phần Hoàng | [VIẾT, theo README tuần 3] | | |
+| Tuần 1 | Hoàng (Antigravity): gợi ý khung 3 module `lame_verify.c`, `bit_accounting.c`, `extended_gcd.c` và bảng CSV. Hiếu: [VIẾT] | Hoàng: tái sử dụng `gcd.h`/`inputs.h`, chọn 3 cận Lamé, kiểm chứng Bézout bằng `__int128`, RSA $e=65537$ và 1.000 stress test. Hiếu: [VIẾT] | Biên dịch `gcc -O2 -Wall` (0 cảnh báo); `test_gcd`, 2.001.000 cặp vét cạn Lamé, 8.000/8.000 khớp bit-accounting, 1.034/1.034 PASS Extended GCD. |
+| Tuần 2 | Hoàng (Antigravity): khung `timer_portable.h`, số học 4-limb `pornin_25519.c`, `pornin_test.c`, header metadata `pornin_bench.c`, `README_week2.md`. Hiếu (Claude Code): bản mẫu `ctz`/`branchless`, `--repeat`, `pornin_bench.c` (`flt_5x51`), `plot_lame.py`, `bench-ctz`. | Hoàng: sửa lỗi tràn carry 64-bit trong `fe25519_sqr`, kiểm chứng bản sửa lỗi Tim Taubert ($k-1=30$) & độ lệch $(2^{31}-1)$, thêm `fe25519_reduce` cho `flt_5x51`, hợp nhất `Makefile`, đo trên i9-12900H. Hiếu: viết `gcd_stein_ctz`, chọn bản `branchless`, đo `-O0/-O2/-O3` và `pornin_bench` trên máy Hiếu. | `make test` (0 vi phạm Phụ lục A trên 10.000 mẫu 255-bit & 12.034 mẫu 64-bit), đối chiếu 200.289 cặp GCD, xác nhận tỷ lệ `FLT(5x51)/Pornin` 1,44x–1,54x khớp bài báo 1,467x. |
+| Tuần 3, phần Hoàng | Antigravity: gợi ý khung `bigint.h/c` (Karatsuba, Knuth D, Newton-Barrett), `batch_gcd.h/c`, `batch_gcd_test.c`, `batch_gcd_bench.c`, `Makefile`, `README_week3.md`. | Chẩn đoán và sửa lỗi rơi limb cao khi độ dài lẻ trong Karatsuba (`b0n < b1n`, commit `737e839`), thêm giới hạn an toàn Barrett, kiểm tra khớp quy ước `factors_out[]` với Hiếu, chạy đo quy mô tới `N = 32.768`. | `make -C Phase2_Week3 all test bench` (0 cảnh báo); `bigint_selftest` 100% PASS tới 16384/8192 limbs; `batch_gcd_test` 26/26 PASS; SHA-256 `batch_gcd_verify.csv` khớp trên Windows/Ubuntu. |
 | Tuần 3, phần Hiếu | [VIẾT, ghi theo đúng code đang có trên repo] | | |
 | Đo trên Ubuntu | Claude Code build và chạy chương trình đo | [VIẾT] | Chạy 2 lượt, so hai lượt |
-| Báo cáo này | Claude Code tạo khung, điền số từ CSV, viết nháp mục 4.1, 4.2 | [VIẾT] | [VIẾT] |
+| Báo cáo này | Claude Code (Hiếu): tạo khung, điền số từ CSV, viết nháp mục 4.1, 4.2. Antigravity (Hoàng): rà soát bố cục, đối chiếu số liệu CSV và soạn nháp các mục của Hoàng (`README.md`, Self-Explanation 2.2–2.4, 3.3, 4.3, 4.5). | Hoàng: tự kiểm chứng phép tính tay 4 khóa Batch GCD, rà SHA-256, đối chiếu số liệu thực tế và biên tập văn phong. Hiếu: [VIẾT] | Đối chiếu từng con số với CSV gốc trên đĩa và kiểm tra lại phép tính tay; Hiếu: [VIẾT] |
 
 ## 9. Tài liệu tham khảo
 1. G. Lamé (1844), Note sur la limite du nombre des divisions dans la recherche du plus grand commun diviseur entre deux nombres entiers, Comptes Rendus 19, 867-870.
 2. J. Stein (1967), Computational problems associated with Racah algebra, Journal of Computational Physics 1(3), 397-405.
-3. D. J. Bernstein (2004), How to find smooth parts of integers. https://cr.yp.to/factorization/smoothparts-20040510.pdf
-4. D. J. Bernstein (2006), Curve25519: new Diffie-Hellman speed records, PKC 2006, 207-228.
-5. N. Heninger, Z. Durumeric, E. Wustrow, J. A. Halderman (2012), Mining Your Ps and Qs, USENIX Security 2012, 205-220. https://factorable.net/paper.html
-6. D. Lemire (2013), Fastest way to compute the greatest common divisor. https://lemire.me/blog/2013/12/26/fastest-way-to-compute-the-greatest-common-divisor/
-7. T. Pornin (2020), Optimized Binary GCD for Modular Inversion, IACR ePrint 2020/972. https://eprint.iacr.org/2020/972
+3. D. E. Knuth (1997), The Art of Computer Programming, Volume 2: Seminumerical Algorithms, 3rd ed., Section 4.5.2: The Greatest Common Divisor, Addison-Wesley.
+4. D. J. Bernstein (2004), How to find smooth parts of integers. https://cr.yp.to/factorization/smoothparts-20040510.pdf
+5. D. J. Bernstein (2006), Curve25519: new Diffie-Hellman speed records, PKC 2006, 207-228.
+6. N. Heninger, Z. Durumeric, E. Wustrow, J. A. Halderman (2012), Mining Your Ps and Qs, USENIX Security 2012, 205-220. https://factorable.net/paper.html
+7. D. Lemire (2013), Fastest way to compute the greatest common divisor. https://lemire.me/blog/2013/12/26/fastest-way-to-compute-the-greatest-common-divisor/
+8. T. Pornin (2020), Optimized Binary GCD for Modular Inversion, IACR ePrint 2020/972. https://eprint.iacr.org/2020/972
 
 ## Phụ lục: cách chạy lại
 - Tuần 1: xem `README.md`.
