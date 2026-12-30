@@ -8,7 +8,7 @@ Repo: https://github.com/mhieu0312-cmd/DSA_Project---HoangMinhHieu_25110020----N
 Chỗ có dấu [VIẾT] là phần nhóm viết bằng lời của mình. Số trong các bảng đã lấy từ CSV trong repo. Xóa dòng này khi nộp.
 
 ## Tóm tắt
-[VIẾT] 5 đến 7 câu, viết sau cùng: bài toán, làm gì, ba kết quả chính, hạn chế.
+Báo cáo so sánh hai cách tính GCD: Euclid dùng phép chia lấy dư, Binary GCD dùng dịch bit và phép trừ. Nhóm kiểm chứng định lý Lamé, đếm phép toán của từng thuật toán, cài Extended GCD, đo lại một kết quả của Pornin (2020) và dùng GCD để tìm khóa RSA yếu trong tập tới 32.768 khóa. Với số ngẫu nhiên 64 bit, Binary GCD viết đơn giản chậm hơn Euclid khoảng 2,4 lần, nhưng bản dùng `ctz` và bỏ rẽ nhánh lại nhanh hơn Euclid từ 1,8 đến 2 lần. Tỷ lệ FLT / Pornin nhóm đo được là 1,44 đến 1,54, gần với 1,467 của bài báo. Ở 16.384 khóa, Batch GCD nhanh hơn cách tính từng cặp bằng Euclid khoảng 85 đến 89 lần. Mọi chương trình chạy lại được trên Windows và Ubuntu. Hạn chế: khóa RSA chỉ 64 bit và là dữ liệu mô phỏng, nhóm cũng chưa đo trực tiếp số lần CPU đoán sai nhánh.
 
 ## 1. Giới thiệu
 Ước chung lớn nhất (GCD) của hai số là số lớn nhất mà cả hai cùng chia hết. GCD được dùng để rút gọn phân số, tìm nghịch đảo modulo và trong mật mã, ví dụ như RSA.
@@ -322,10 +322,24 @@ Thuật toán Batch GCD của Bernstein (2004) — được Heninger và cộng 
 - Bộ test cả 3 tuần đều qua trên Ubuntu.
 
 ## 6. Kết luận
-[VIẾT, cả hai]
-- Trả lời câu hỏi chính ở mục 1.
-- Hạn chế: chưa đo trực tiếp số lần đoán sai nhánh; khóa RSA chỉ 64-bit và là dữ liệu mô phỏng.
-- Nếu có thêm thời gian thì làm gì.
+**Trả lời câu hỏi chính.** Binary GCD chỉ nhanh hơn Euclid trong hai trường hợp:
+- Dữ liệu là trường hợp xấu nhất của Euclid, như cặp Fibonacci.
+- Viết bằng `ctz` và bỏ rẽ nhánh. Khi đó Binary nhanh hơn Euclid từ 1,8 đến 2 lần ở số ngẫu nhiên 64 bit.
+
+Bản viết đơn giản thì thua Euclid ở số ngẫu nhiên, dù mỗi bước nhẹ hơn. Ngược lại, bản bỏ rẽ nhánh vẫn làm nhiều phép toán hơn Euclid mà lại nhanh hơn. Vậy chỉ đếm số phép toán là chưa đủ: cách CPU chạy các phép toán đó, nhất là việc đoán rẽ nhánh, cũng ảnh hưởng nhiều.
+
+**Với dữ liệu lớn, đổi thuật toán có lợi hơn tối ưu từng lần gọi.** Ở 16.384 khóa, thay Euclid bằng bản bỏ rẽ nhánh chỉ nhanh hơn khoảng 2,1 đến 2,3 lần, vì số cặp vẫn tăng theo n². Đổi sang Batch GCD thì nhanh hơn 88,6 lần trên máy Hoàng và 85,1 lần trên máy Hiếu.
+
+**Hạn chế:**
+- Nguyên nhân đoán sai nhánh được suy ra từ thời gian chạy, chưa đo trực tiếp.
+- Khóa RSA chỉ 64 bit và do nhóm tự sinh. Khóa thật dài từ 2048 bit.
+- Từ 10.000 khóa trở lên, mỗi điểm chỉ đo 1 lần.
+- Lúc đo trên Ubuntu có vài ứng dụng chạy nền. Số đo tuần 3 trên Windows và Ubuntu lấy từ hai máy khác nhau.
+
+**Nếu có thêm thời gian:**
+- Đo số lần đoán sai nhánh bằng bộ đếm phần cứng của CPU, ví dụ `perf` trên Linux cài thẳng trên máy.
+- Thử Batch GCD với khóa dài hơn, ví dụ 1024 bit, và so phép nhân Karatsuba của nhóm với thư viện GMP.
+- Đo lại 32.768 khóa nhiều lần để biết mức chậm thêm ở điểm này là do cache hay do sai số.
 
 ## 7. Phân công và giờ công
 Chi tiết trong `WORK_LOG.md`. Tuần 1 đến 3 không ghi giờ công nên chỉ có mốc commit.
@@ -345,7 +359,7 @@ Công cụ: Claude Code (Hiếu), Gemini / Google Antigravity (Hoàng). Bảng t
 | Tuần 3, phần Hoàng | Antigravity: gợi ý khung `bigint.h/c` (Karatsuba, Knuth D, Newton-Barrett), `batch_gcd.h/c`, `batch_gcd_test.c`, `batch_gcd_bench.c`, `Makefile`, `README_week3.md`. | Chẩn đoán và sửa lỗi rơi limb cao khi độ dài lẻ trong Karatsuba (`b0n < b1n`, commit `737e839`), thêm giới hạn an toàn Barrett, kiểm tra khớp quy ước `factors_out[]` với Hiếu, chạy đo quy mô tới `N = 32.768`. | `make -C Phase2_Week3 all test bench` (0 cảnh báo); `bigint_selftest` 100% PASS tới 16384/8192 limbs; `batch_gcd_test` 26/26 PASS; SHA-256 `batch_gcd_verify.csv` khớp trên Windows/Ubuntu. |
 | Tuần 3, phần Hiếu | Claude Code: viết `rsa_dataset.h/c`, `pairwise_gcd.h/c`, `rsa_pairwise_test.c`, `plot_batch_gcd.py`, nháp `REPORT_OUTLINE.md`. | Thống nhất header và cách chia việc với Hoàng, duyệt trước khi push. | `rsa_pairwise_test` 727/727 trên Windows và Ubuntu; kết quả khớp với Batch GCD của Hoàng. |
 | Đo trên Ubuntu | Claude Code: cài Ubuntu trong WSL2, build và chạy chương trình đo | Hiếu: quyết định chạy lại trên Ubuntu, chuẩn bị máy, duyệt kết quả | Chạy 2 lượt, so hai lượt |
-| Báo cáo này | Claude Code (Hiếu): tạo khung, điền số từ CSV, viết nháp mục 1, 2.1, 2.5, 3.1, 3.2, 4.1, 4.2, vẽ biểu đồ tuần 2, soạn `DEFENSE_GUIDE.md`. Antigravity (Hoàng): rà soát bố cục, đối chiếu số liệu CSV và soạn nháp các mục của Hoàng (`README.md`, Self-Explanation 2.2–2.4, 3.3, 4.3, 4.5). | Hoàng: tự kiểm chứng phép tính tay 4 khóa Batch GCD, rà SHA-256, đối chiếu số liệu thực tế và biên tập văn phong. Hiếu: [VIẾT] | Đối chiếu từng con số với CSV gốc trên đĩa và kiểm tra lại phép tính tay; Hiếu: [VIẾT] |
+| Báo cáo này | Claude Code (Hiếu): tạo khung, điền số từ CSV, viết nháp mục 1, 2.1, 2.5, 3.1, 3.2, 4.1, 4.2, vẽ biểu đồ tuần 2, soạn `DEFENSE_GUIDE.md`, nháp Tóm tắt và Kết luận. Antigravity (Hoàng): rà soát bố cục, đối chiếu số liệu CSV và soạn nháp các mục của Hoàng (`README.md`, Self-Explanation 2.2–2.4, 3.3, 4.3, 4.5). | Hoàng: tự kiểm chứng phép tính tay 4 khóa Batch GCD, rà SHA-256, đối chiếu số liệu thực tế và biên tập văn phong. Hiếu: [VIẾT] | Đối chiếu từng con số với CSV gốc trên đĩa và kiểm tra lại phép tính tay; Hiếu: [VIẾT] |
 
 ## 9. Tài liệu tham khảo
 1. G. Lamé (1844), Note sur la limite du nombre des divisions dans la recherche du plus grand commun diviseur entre deux nombres entiers, Comptes Rendus 19, 867-870.
