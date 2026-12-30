@@ -4,7 +4,7 @@ Ghi ngay khi bắt đầu và khi xong, không ghi bù theo trí nhớ. Mỗi l�
 
 | Ngày | Bắt đầu | Kết thúc | Số giờ | Người làm | Việc đã làm | Commit |
 |---|---|---|---|---|---|---|
-| 30/12/2026 | 08:15 | 08:22 | 0,12 | Nguyễn Đức Hoàng | Cập nhật README.md gốc toàn dự án; viết phần Hoàng trong Phase2_Week4/report_final.md (Self-Explanation YC 1–4, Batch GCD + ví dụ tính tay 4 khóa, kiểm chứng SHA-256, khai báo AI phần Hoàng, bổ sung TAOCP Vol. 2) | (chờ commit) |
+| 30/12/2026 | 08:15 | 08:22 | 0,12 | Nguyễn Đức Hoàng | Cập nhật README.md gốc toàn dự án; viết phần Hoàng trong Phase2_Week4/report_final.md (Self-Explanation YC 1–4, Batch GCD + ví dụ tính tay 4 khóa, kiểm chứng SHA-256, khai báo AI phần Hoàng, bổ sung TAOCP Vol. 2) | `1ae5d54` |
 | 30/12/2026 | 04:00 | 04:53 | 0,88 | Hoàng Minh Hiếu | Đọc nhận xét tuần 3 của Thầy, tạo khung báo cáo cuối `report_final.md` (điền số từ CSV) và `WORK_LOG.md` | `76a0e92` (04:53) |
 | 30/12/2026 | 04:53 | 05:58 | 1,08 | Hoàng Minh Hiếu | Viết mục 4.1 (bài toán, dữ liệu RSA) và 4.2 (tính từng cặp) | `7df3ae1` (05:58) |
 | 30/12/2026 | 05:58 | 08:26 | 2,47 | Hoàng Minh Hiếu | Viết nháp mục 3.1, 3.2 (các phiên bản Binary GCD, phép thử cặp lặp lại); kiểm tra các commit mới của Hoàng | (chưa commit riêng) |

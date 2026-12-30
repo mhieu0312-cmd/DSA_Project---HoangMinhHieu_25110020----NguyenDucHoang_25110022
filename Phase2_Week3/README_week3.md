@@ -133,7 +133,7 @@ Toàn bộ các bài thực nghiệm của cả 3 tuần đã được đồng �
 > - **OS / Kiến trúc:** `Ubuntu 24.04.5 LTS trong WSL2, kernel 6.6.87.2, trên Windows 11 Home` (`Linux / x86_64`)
 > - **Compiler & Build Flags:** `gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0` | `-std=c11 -O3 -Wall -Wextra -D_POSIX_C_SOURCE=200809L`
 > - **Timer:** `clock_gettime(CLOCK_MONOTONIC)` (ns) & `rdtsc+lfence` (ticks) qua `timer_portable.h`
-> - **Điều kiện đo:** Đo 5 lượt, lưu kết quả lượt 2; có vài ứng dụng chạy nền (tải CPU toàn máy khoảng 20–30%); đối với Tuần 3, độ lệch tối đa giữa các lượt đo là 4,3%.
+> - **Điều kiện đo:** Đo 2 lượt, lưu lượt 1; có vài ứng dụng chạy nền (tải CPU toàn máy khoảng 20–30%); đối với Tuần 3, độ lệch tối đa giữa các lượt đo là 4,3%.
 
 ### 6a. Đối chiếu trực tiếp Windows (`i9-12900H`) vs. Ubuntu WSL2 (`i5-13450HX`) — Tuần 3 (`batch_gcd_bench.csv`)
 
@@ -174,7 +174,7 @@ Toàn bộ các bài thực nghiệm của cả 3 tuần đã được đồng �
 | `rsa_pairwise_test.c` | Hoàng Minh Hiếu (`25110020`) | Claude Code (Claude Sonnet 5.5) | Gợi ý các trường hợp dễ sai, viết bộ test mẫu. | Tính tay một số khóa nhỏ và bổ sung vào bộ test; chạy kiểm chứng trên cả Windows và Ubuntu. |
 | `plot_batch_gcd.py`, `batch_gcd_scaling.png` | Hoàng Minh Hiếu (`25110020`) | Claude Code (Claude Sonnet 5.5) | Hướng dẫn thang đo log-log, viết script mẫu. | Tinh chỉnh biểu đồ, đối chiếu lại từng số liệu với file CSV và viết nhận xét. |
 | `REPORT_OUTLINE.md` | Hoàng Minh Hiếu (`25110020`) | Claude Code (Claude Sonnet 5.5) | Gợi ý bố cục, soạn bản nháp. | Chỉnh sửa dàn ý chi tiết và chốt phân công báo cáo với Hoàng. |
-| `ubuntu_wsl2/*.csv` *(7 file dữ liệu thực nghiệm)* | Hoàng Minh Hiếu (`25110020`) | Không dùng AI *(dữ liệu sinh tự động từ mã nguồn)* | Không có — xuất trực tiếp từ chương trình C biên dịch bằng `gcc 13.3.0` trên Ubuntu 24.04 WSL2. | Hiếu trực tiếp biên dịch, chạy tái lập cả 3 tuần trên Ubuntu WSL2 (`i5-13450HX`) và lưu bộ CSV gốc để đối chiếu đa nền tảng. |
+| `ubuntu_wsl2/*.csv` *(7 file dữ liệu thực nghiệm)* | Hoàng Minh Hiếu (`25110020`) | Claude Code build và chạy chương trình đo | Claude Code cài Ubuntu trong WSL2, build và chạy chương trình đo xuất CSV bằng `gcc 13.3.0`. | Hiếu quyết định chạy tái lập cả 3 tuần trên Ubuntu WSL2 (`i5-13450HX`), chuẩn bị máy và duyệt bộ CSV gốc đối chiếu đa nền tảng. |
 
 ---
 
