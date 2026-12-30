@@ -11,11 +11,25 @@ Chỗ có dấu [VIẾT] là phần nhóm viết bằng lời của mình. Số 
 [VIẾT] 5 đến 7 câu, viết sau cùng: bài toán, làm gì, ba kết quả chính, hạn chế.
 
 ## 1. Giới thiệu
-[VIẾT, Hiếu]
-- GCD là gì, dùng ở đâu.
-- Nhóm làm tiếp từ code vòng 1 của Trương Ngọc Lâm và Huỳnh Đức Gia Lạc (thư mục `round1_baseline`), có xin phép.
-- Hai lỗi của vòng 1: `rand()` trên Windows chỉ ra tới 32767, `clock()` chỉ chính xác tới 1 ms.
-- Câu hỏi chính: khi nào Binary GCD nhanh hơn Euclid?
+Ước chung lớn nhất (GCD) của hai số là số lớn nhất mà cả hai cùng chia hết. GCD được dùng để rút gọn phân số, tìm nghịch đảo modulo và trong mật mã, ví dụ như RSA.
+
+Có hai cách tính GCD phổ biến. Euclid dùng phép chia lấy dư, ít bước nhưng mỗi bước tốn thời gian. Binary GCD chỉ dùng dịch bit, so sánh và trừ, nhiều bước hơn nhưng mỗi bước nhẹ. Câu hỏi chính của báo cáo là: **khi nào Binary GCD nhanh hơn Euclid?**
+
+### Kế thừa từ vòng 1
+Nhóm làm tiếp đề tài của Trương Ngọc Lâm (25110034) và Huỳnh Đức Gia Lạc (25110033), được phép dùng lại code. Code và báo cáo cũ giữ nguyên trong thư mục `round1_baseline`.
+
+| | Vòng 1 | Vòng 2 (nhóm này) |
+|---|---|---|
+| Thuật toán | Euclid, Binary GCD, Extended Euclid | Thêm Binary dùng `ctz`, bỏ rẽ nhánh, Pornin, Batch GCD |
+| Cỡ số | `int`, dưới 100 nghìn | 32 bit, 64 bit và số lớn |
+| Dữ liệu | random, coprime, structured, 10 cặp mỗi nhóm | Thêm Fibonacci, 1000 cặp mỗi nhóm |
+| Cách đo | `clock()` | Đồng hồ độ phân giải cao, đo nhiều lần lấy trung vị |
+
+Khi đọc lại code vòng 1, nhóm thấy hai điểm cần sửa:
+- `rand() % 90000 + 10001` định sinh số tới 100000, nhưng trên Windows `rand()` chỉ ra tới 32767 nên số lớn nhất sinh ra chỉ là 42768.
+- `clock()` trên Windows chỉ chính xác tới 1 ms, trong khi mỗi lần đo chỉ mất vài chục ms.
+
+Ngoài ra vòng 1 sinh cặp số riêng cho từng thuật toán. Nhóm đo lại để hai thuật toán chạy trên cùng các cặp số thì so sánh mới công bằng.
 
 ### Yêu cầu nằm ở đâu
 | Yêu cầu | Mục | Code |
@@ -28,7 +42,44 @@ Chỗ có dấu [VIẾT] là phần nhóm viết bằng lời của mình. Số 
 
 ## 2. Lý thuyết và phần nền
 ### 2.1 Hai thuật toán và độ phức tạp
-[VIẾT, Hiếu] Mã giả, chạy tay gcd(48, 18) bằng cả hai cách, vì sao đúng.
+**Euclid.** Thay (a, b) bằng (b, a mod b) cho đến khi b = 0.
+
+```
+trong khi b khác 0:
+    r = a mod b
+    a = b
+    b = r
+trả về a
+```
+
+Cách này đúng vì a mod b = a - q x b. Số nào chia hết cả a và b thì cũng chia hết a mod b, và ngược lại, nên hai cặp có cùng GCD.
+
+**Binary GCD (Stein, 1967).** Dựa trên ba tính chất:
+- Cả hai số chẵn: gcd(a, b) = 2 x gcd(a/2, b/2).
+- Chỉ một số chẵn: chia số đó cho 2 thì GCD không đổi, vì số còn lại lẻ.
+- Cả hai số lẻ, b >= a: gcd(a, b) = gcd(a, b - a), và b - a là số chẵn nên lại dịch tiếp được.
+
+```
+k = số lần chia được cả a và b cho 2
+chia a cho 2 đến khi a lẻ
+trong khi b khác 0:
+    chia b cho 2 đến khi b lẻ
+    nếu a > b thì đổi chỗ a và b
+    b = b - a
+trả về a x 2^k
+```
+
+**Chạy tay gcd(48, 18):**
+
+| Bước | Euclid | Binary |
+|---|---|---|
+| 1 | 48 mod 18 = 12, còn (18, 12) | cùng chia 2 một lần, k = 1, còn (24, 9) |
+| 2 | 18 mod 12 = 6, còn (12, 6) | chia 24 cho 2 ba lần, còn (3, 9) |
+| 3 | 12 mod 6 = 0, còn (6, 0) | 9 - 3 = 6, chia 2 còn 3, được (3, 3) |
+| 4 | | 3 - 3 = 0, dừng với a = 3 |
+| Kết quả | 6 | 3 x 2^1 = 6 |
+
+**Độ phức tạp.** Với số n bit, cả hai đều cần O(n) bước. Khác nhau ở việc làm trong mỗi bước. Với số 32 và 64 bit, thời gian thực tế phụ thuộc vào phép chia tốn bao nhiêu và CPU đoán rẽ nhánh đúng hay sai (mục 3). Mục 2.2 và 2.3 trình bày kỹ hơn.
 
 | Thuật toán | Số bước, xấu nhất | Mỗi bước làm gì |
 |---|---|---|
@@ -95,9 +146,18 @@ Trung vị 5 lượt, đơn vị ns, máy Hiếu, `-O2`.
 | 64 | structured | 4,6 | 5,4 | 2,9 | 2,8 |
 | 64 | fibonacci | 481,0 | 104,0 | 364,4 | 75,5 |
 
-[VIẾT, Hiếu] Nhận xét: Binary viết đơn giản thua Euclid ở số ngẫu nhiên, thắng ở Fibonacci.
+Nhận xét:
+- **random và coprime:** Binary chậm hơn Euclid từ 2,2 đến 4,8 lần trên cả hai hệ điều hành. Ít bước hơn đã giúp Euclid thắng, dù mỗi phép chia tốn thời gian hơn.
+- **fibonacci:** Binary nhanh hơn Euclid từ 3,2 đến 4,8 lần. Đây là trường hợp xấu nhất của Euclid nên số phép chia tăng hơn gấp đôi, còn số bước của Binary gần như không đổi (bảng ở mục 2.3).
+- **structured:** một số chia hết cho số kia, cả hai chỉ cần vài bước nên chênh lệch chỉ khoảng 2 ns trở xuống.
+
+Lưu ý với nhóm fibonacci: chỉ có 10 cặp khác nhau nên CPU dễ nhớ được đường rẽ nhánh, làm Binary trông nhanh hơn. Mục 3.2 kiểm tra điều này.
+
+Như vậy, Binary GCD viết đơn giản không nhanh hơn Euclid với dữ liệu thông thường. Chương 3 tìm cách cải thiện.
 
 ## 3. Tối ưu và so với bài báo
+![Tóm tắt kết quả tuần 2](week2_summary.png)
+
 ### 3.1 Các phiên bản Binary GCD
 Số ngẫu nhiên 64-bit, trung vị, ns, máy Hiếu.
 
@@ -109,10 +169,24 @@ Số ngẫu nhiên 64-bit, trung vị, ns, máy Hiếu.
 | Binary `ctz` (hàm của Hiếu) | 283 | 161 | 158 | 145 |
 | Binary bỏ rẽ nhánh | 145 | 77 | 76 | 78 |
 
-[VIẾT, Hiếu] `ctz` làm gì, bỏ rẽ nhánh nghĩa là gì, vì sao nhanh hơn.
+**Bản dịch từng bit.** Khi b chẵn, chương trình dịch phải 1 bit rồi kiểm tra lại, cứ thế đến khi b lẻ. Với hai số ngẫu nhiên 64 bit, mỗi lần gọi phải dịch khoảng 88 lần (mục 2.3), và sau mỗi lần dịch lại phải kiểm tra điều kiện.
+
+**Bản dùng `ctz`.** `ctz` đếm số bit 0 ở cuối của một số. Ví dụ 48 viết ở hệ nhị phân là 110000, có 4 số 0 ở cuối, nên dịch một lần 4 bit là ra 3. Vòng lặp dịch từng bit được thay bằng một lần dịch, nên thời gian giảm hơn một nửa, gần bằng Euclid.
+
+**Bản bỏ rẽ nhánh.** Bản dùng `ctz` vẫn còn lệnh `if (a > b)` để đổi chỗ hai số. Với số ngẫu nhiên, CPU khó đoán được điều kiện này đúng hay sai, mà mỗi lần đoán sai thì phải làm lại nên tốn thời gian. Bản bỏ rẽ nhánh tính hiệu d = b - a, rồi dùng phép toán bit để lấy số nhỏ hơn và giá trị tuyệt đối của d mà không cần `if`. Ví dụ a = 5, b = 3 thì sau bước này a = 3, còn hiệu là 2, dịch tiếp thành 1.
+
+Kết quả với `-O3` trên Windows: bản bỏ rẽ nhánh nhanh gấp 1,96 lần Euclid và gấp 4,8 lần bản dịch từng bit. Hàm `ctz` do Hiếu viết có tốc độ ngang bản `ctz` mẫu.
+
+Mức tối ưu của trình biên dịch cũng ảnh hưởng nhiều: từ `-O0` lên `-O2` thời gian giảm khoảng 40 đến 50%, còn từ `-O2` lên `-O3` gần như không đổi.
 
 ### 3.2 Phép thử cặp lặp lại
-Thời gian trung bình (ns) khi dùng 1000 cặp khác nhau và khi chỉ lặp 10 cặp.
+Mục 3.1 cho rằng bản cũ chậm vì CPU đoán sai nhánh. Để kiểm tra, nhóm sinh 1000 cặp số ngẫu nhiên 64 bit rồi đo theo hai cách:
+- Chạy lần lượt cả 1000 cặp, lặp lại nhiều lần.
+- Lấy 20 nhóm, mỗi nhóm 10 cặp trong số đó, lặp lại nhiều lần trong từng nhóm rồi lấy trung bình 20 nhóm.
+
+Các cặp đều là số ngẫu nhiên 64 bit nên số phép toán trung bình gần như nhau, và số lần gọi mỗi lượt đo cũng bằng nhau. Khác nhau ở chỗ khi chỉ lặp 10 cặp, CPU có thể nhớ được thứ tự rẽ nhánh và đoán đúng nhiều hơn.
+
+Thời gian trung bình mỗi lần gọi (ns):
 
 | Phiên bản | Windows, 1000 cặp | Windows, 10 cặp | Ubuntu, 1000 cặp | Ubuntu, 10 cặp |
 |---|---|---|---|---|
@@ -122,7 +196,13 @@ Thời gian trung bình (ns) khi dùng 1000 cặp khác nhau và khi chỉ lặp
 | Binary `ctz` (hàm của Hiếu) | 165,2 | 41,0 | 140,7 | 37,0 |
 | Binary bỏ rẽ nhánh | 78,5 | 67,4 | 79,0 | 78,3 |
 
-[VIẾT, Hiếu] Vì sao lặp ít cặp thì bản có rẽ nhánh nhanh lên, còn bản bỏ rẽ nhánh gần như giữ nguyên? Lưu ý: đây là suy ra từ thời gian, nhóm chưa đo trực tiếp số lần đoán sai nhánh.
+Khi chỉ lặp 10 cặp, bản dịch từng bit nhanh lên khoảng 5 lần và bản `ctz` nhanh lên khoảng 4 lần. Bản bỏ rẽ nhánh thay đổi ít: giảm 14% trên Windows và gần như giữ nguyên trên Ubuntu. Kết quả này phù hợp với nhận định rằng đoán sai nhánh là nguyên nhân chính làm bản cũ chậm.
+
+Từ đây có hai điều cần chú ý:
+- Bản `ctz` khi lặp 10 cặp còn nhanh hơn bản bỏ rẽ nhánh. Vậy bỏ rẽ nhánh chỉ có lợi khi dữ liệu khó đoán, như số ngẫu nhiên.
+- Khi đo thời gian phải dùng đủ nhiều cặp khác nhau. Nếu lặp quá ít cặp thì bản có rẽ nhánh sẽ trông nhanh hơn thực tế.
+
+Hạn chế: nhóm suy ra điều này từ thời gian chạy, chưa đo trực tiếp số lần CPU đoán sai nhánh.
 
 ### 3.3 Yêu cầu 4: đo lại kết quả của Pornin (2020)
 Nghịch đảo modulo 2^255 - 19, 100 phép nối tiếp, 2000 lượt, bỏ 1000 lượt đầu.
@@ -172,7 +252,7 @@ Ví dụ với 4 khóa 77 = 7 x 11, 91 = 7 x 13, 221 = 13 x 17, 437 = 19 x 23:
 | 91 và 221 | 13 | cả hai khóa đều yếu |
 | 4 cặp còn lại | 1 | không có thừa số chung |
 
-Kết quả ghi lại cho 4 khóa là 7, 13, 13, 0. Số 0 nghĩa là khóa an toàn. Khóa 91 bị lộ cả 7 và 13, chương trình giữ số lớn hơn. Giữ số lớn hơn còn giúp nhận ra khóa trùng: khi hai khóa giống hệt nhau, GCD bằng chính khóa đó nên luôn lớn hơn mọi thừa số.
+Kết quả ghi lại cho 4 khóa là 7, 13, 13, 0. Số 0 nghĩa là khóa an toàn. Khóa 91 bị lộ cả 7 và 13, chương trình giữ số lớn hơn. (Batch GCD ở mục 4.3 so với tích của mọi khóa khác nên với khóa này ra cả 91; hai cách đều báo đây là khóa yếu.) Giữ số lớn hơn còn giúp nhận ra khóa trùng: khi hai khóa giống hệt nhau, GCD bằng chính khóa đó nên luôn lớn hơn mọi thừa số.
 
 Với n khóa thì có n(n-1)/2 cặp, nên số lần gọi GCD là O(n^2). Với 16.384 khóa là 134.209.536 cặp. Số khóa tăng gấp đôi thì thời gian tăng khoảng 4 lần: từ 8.192 lên 16.384 khóa, bản Euclid tăng từ 7,6 giây lên 30,4 giây (máy Hoàng).
 
@@ -252,7 +332,7 @@ Chi tiết trong `WORK_LOG.md`. Tuần 1 đến 3 không ghi giờ công nên ch
 
 | Người | Việc chính | Giờ tuần 4 |
 |---|---|---|
-| Hoàng Minh Hiếu | [VIẾT] | |
+| Hoàng Minh Hiếu | Tuần 1: `gcd.c`, `inputs.c`, `test_gcd.c`, `bench.c`, `rand_range.c`. Tuần 2: `gcd_ctz_bench.c`, `pornin_bench.c`, `plot_lame.py`, phần `bench-ctz` của `Makefile`. Tuần 3: `rsa_dataset.h/c`, `pairwise_gcd.h/c`, `rsa_pairwise_test.c`, `plot_batch_gcd.py`, `REPORT_OUTLINE.md`, số đo Ubuntu. Tuần 4: mục 1, 2.1, 2.5, 3.1, 3.2, 4.1, 4.2 của báo cáo, `plot_week2_summary.py`, `DEFENSE_GUIDE.md`. | |
 | Nguyễn Đức Hoàng | Tuần 1: `lame_verify.c`, `bit_accounting.c`, `extended_gcd.c`. Tuần 2: `timer_portable.h`, `pornin_25519.h/c`, `pornin_test.c`, hoàn thiện `pornin_bench.c`/`Makefile`/`README_week2.md`. Tuần 3: `bigint.h/c`, `batch_gcd.h/c`, `batch_gcd_test.c`, `batch_gcd_bench.c`, `Makefile`, `README_week3.md`. Tuần 4: `README.md` gốc, các phần Self-Explanation YC 1–4, mục 4.3/4.4/4.5 của báo cáo. | |
 
 ## 8. Khai báo sử dụng AI
@@ -260,12 +340,12 @@ Công cụ: Claude Code (Hiếu), Gemini / Google Antigravity (Hoàng). Bảng t
 
 | Phần | AI hỗ trợ gì | Nhóm làm gì | Kiểm tra bằng cách nào |
 |---|---|---|---|
-| Tuần 1 | Hoàng (Antigravity): gợi ý khung 3 module `lame_verify.c`, `bit_accounting.c`, `extended_gcd.c` và bảng CSV. Hiếu: [VIẾT] | Hoàng: tái sử dụng `gcd.h`/`inputs.h`, chọn 3 cận Lamé, kiểm chứng Bézout bằng `__int128`, RSA $e=65537$ và 1.000 stress test. Hiếu: [VIẾT] | Biên dịch `gcc -O2 -Wall` (0 cảnh báo); `test_gcd`, 2.001.000 cặp vét cạn Lamé, 8.000/8.000 khớp bit-accounting, 1.034/1.034 PASS Extended GCD. |
+| Tuần 1 | Hoàng (Antigravity): gợi ý khung 3 module `lame_verify.c`, `bit_accounting.c`, `extended_gcd.c` và bảng CSV. Hiếu (Claude Code): viết `gcd.c`, `inputs.c`, `test_gcd.c`, `bench.c`, `rand_range.c`. | Hoàng: tái sử dụng `gcd.h`/`inputs.h`, chọn 3 cận Lamé, kiểm chứng Bézout bằng `__int128`, RSA $e=65537$ và 1.000 stress test. Hiếu: tạo repo, sắp xếp code vòng 1, đưa code lên và duyệt kết quả. | Biên dịch `gcc -O2 -Wall` (0 cảnh báo); `test_gcd`, 2.001.000 cặp vét cạn Lamé, 8.000/8.000 khớp bit-accounting, 1.034/1.034 PASS Extended GCD. |
 | Tuần 2 | Hoàng (Antigravity): khung `timer_portable.h`, số học 4-limb `pornin_25519.c`, `pornin_test.c`, header metadata `pornin_bench.c`, `README_week2.md`. Hiếu (Claude Code): bản mẫu `ctz`/`branchless`, `--repeat`, `pornin_bench.c` (`flt_5x51`), `plot_lame.py`, `bench-ctz`. | Hoàng: sửa lỗi tràn carry 64-bit trong `fe25519_sqr`, kiểm chứng bản sửa lỗi Tim Taubert ($k-1=30$) & độ lệch $(2^{31}-1)$, thêm `fe25519_reduce` cho `flt_5x51`, hợp nhất `Makefile`, đo trên i9-12900H. Hiếu: viết `gcd_stein_ctz`, chọn bản `branchless`, đo `-O0/-O2/-O3` và `pornin_bench` trên máy Hiếu. | `make test` (0 vi phạm Phụ lục A trên 10.000 mẫu 255-bit & 12.034 mẫu 64-bit), đối chiếu 200.289 cặp GCD, xác nhận tỷ lệ `FLT(5x51)/Pornin` 1,44x–1,54x khớp bài báo 1,467x. |
 | Tuần 3, phần Hoàng | Antigravity: gợi ý khung `bigint.h/c` (Karatsuba, Knuth D, Newton-Barrett), `batch_gcd.h/c`, `batch_gcd_test.c`, `batch_gcd_bench.c`, `Makefile`, `README_week3.md`. | Chẩn đoán và sửa lỗi rơi limb cao khi độ dài lẻ trong Karatsuba (`b0n < b1n`, commit `737e839`), thêm giới hạn an toàn Barrett, kiểm tra khớp quy ước `factors_out[]` với Hiếu, chạy đo quy mô tới `N = 32.768`. | `make -C Phase2_Week3 all test bench` (0 cảnh báo); `bigint_selftest` 100% PASS tới 16384/8192 limbs; `batch_gcd_test` 26/26 PASS; SHA-256 `batch_gcd_verify.csv` khớp trên Windows/Ubuntu. |
-| Tuần 3, phần Hiếu | [VIẾT, ghi theo đúng code đang có trên repo] | | |
-| Đo trên Ubuntu | Claude Code build và chạy chương trình đo | [VIẾT] | Chạy 2 lượt, so hai lượt |
-| Báo cáo này | Claude Code (Hiếu): tạo khung, điền số từ CSV, viết nháp mục 4.1, 4.2. Antigravity (Hoàng): rà soát bố cục, đối chiếu số liệu CSV và soạn nháp các mục của Hoàng (`README.md`, Self-Explanation 2.2–2.4, 3.3, 4.3, 4.5). | Hoàng: tự kiểm chứng phép tính tay 4 khóa Batch GCD, rà SHA-256, đối chiếu số liệu thực tế và biên tập văn phong. Hiếu: [VIẾT] | Đối chiếu từng con số với CSV gốc trên đĩa và kiểm tra lại phép tính tay; Hiếu: [VIẾT] |
+| Tuần 3, phần Hiếu | Claude Code: viết `rsa_dataset.h/c`, `pairwise_gcd.h/c`, `rsa_pairwise_test.c`, `plot_batch_gcd.py`, nháp `REPORT_OUTLINE.md`. | Thống nhất header và cách chia việc với Hoàng, duyệt trước khi push. | `rsa_pairwise_test` 727/727 trên Windows và Ubuntu; kết quả khớp với Batch GCD của Hoàng. |
+| Đo trên Ubuntu | Claude Code: cài Ubuntu trong WSL2, build và chạy chương trình đo | Hiếu: quyết định chạy lại trên Ubuntu, chuẩn bị máy, duyệt kết quả | Chạy 2 lượt, so hai lượt |
+| Báo cáo này | Claude Code (Hiếu): tạo khung, điền số từ CSV, viết nháp mục 1, 2.1, 2.5, 3.1, 3.2, 4.1, 4.2, vẽ biểu đồ tuần 2, soạn `DEFENSE_GUIDE.md`. Antigravity (Hoàng): rà soát bố cục, đối chiếu số liệu CSV và soạn nháp các mục của Hoàng (`README.md`, Self-Explanation 2.2–2.4, 3.3, 4.3, 4.5). | Hoàng: tự kiểm chứng phép tính tay 4 khóa Batch GCD, rà SHA-256, đối chiếu số liệu thực tế và biên tập văn phong. Hiếu: [VIẾT] | Đối chiếu từng con số với CSV gốc trên đĩa và kiểm tra lại phép tính tay; Hiếu: [VIẾT] |
 
 ## 9. Tài liệu tham khảo
 1. G. Lamé (1844), Note sur la limite du nombre des divisions dans la recherche du plus grand commun diviseur entre deux nombres entiers, Comptes Rendus 19, 867-870.
