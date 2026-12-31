@@ -5,8 +5,6 @@ GVHD: Huỳnh Xuân Phụng
 Nhóm: Hoàng Minh Hiếu 25110020, Nguyễn Đức Hoàng 25110022
 Repo: https://github.com/mhieu0312-cmd/DSA_Project---HoangMinhHieu_25110020----NguyenDucHoang_25110022
 
-Chỗ có dấu [VIẾT] là phần nhóm viết bằng lời của mình. Số trong các bảng đã lấy từ CSV trong repo. Xóa dòng này khi nộp.
-
 ## Tóm tắt
 Báo cáo so sánh hai cách tính GCD: Euclid dùng phép chia lấy dư, Binary GCD dùng dịch bit và phép trừ. Nhóm kiểm chứng định lý Lamé, đếm phép toán của từng thuật toán, cài Extended GCD, đo lại một kết quả của Pornin (2020) và dùng GCD để tìm khóa RSA yếu trong tập tới 32.768 khóa. Với số ngẫu nhiên 64 bit, Binary GCD viết đơn giản chậm hơn Euclid khoảng 2,4 lần, nhưng bản dùng `ctz` và bỏ rẽ nhánh lại nhanh hơn Euclid từ 1,8 đến 2 lần. Tỷ lệ FLT / Pornin nhóm đo được là 1,44 đến 1,54, gần với 1,467 của bài báo. Ở 16.384 khóa, Batch GCD nhanh hơn cách tính từng cặp bằng Euclid khoảng 85 đến 89 lần. Mọi chương trình chạy lại được trên Windows và Ubuntu. Hạn chế: khóa RSA chỉ 64 bit và là dữ liệu mô phỏng, nhóm cũng chưa đo trực tiếp số lần CPU đoán sai nhánh.
 
