@@ -58,7 +58,7 @@ Ghi ngay khi bắt đầu và khi xong, không ghi bù theo trí nhớ. Mỗi l�
 | 01/01/2027 | 09:05 | 10:22 | 1,28 | Nguyễn Đức Hoàng | Kéo các commit mới của Hiếu (`aea82d4..e66ac23`), đối chiếu toàn bộ phần Hiếu bổ sung trong `report_final.md` (Tóm tắt, 3.1, 3.2, 5, 6, 8) với CSV gốc và `README_week3.md`; xuất thử `report_final.pdf` | (không commit) |
 | 01/01/2027 | 10:35 | 11:44 | 1,15 | Nguyễn Đức Hoàng | Kiểm tra từng trang bản in 14 trang `report_final.pdf` (font tiếng Việt, công thức toán, độ sắc nét 3 biểu đồ, căn lề bảng) và đối chiếu commit `aea82d4` với bảng AI mục 8 | (không commit) |
 | 01/01/2027 | 13:30 | 14:48 | 1,30 | Nguyễn Đức Hoàng | Tổng rà soát lại toàn bộ 21 câu hỏi trong `DEFENSE_GUIDE.md`, đối chiếu `git log` cả 4 tuần để rà khớp các mốc giờ công | (không commit) |
-| 01/01/2027 | 15:00 | 16:15 | 1,25 | Nguyễn Đức Hoàng | Cập nhật đầy đủ nhật ký giờ công phần Hoàng trong `WORK_LOG.md`, đồng bộ Mục 7 trong `report_final.md`, xuất lại `report_final.pdf` bản chốt và chuẩn bị nộp báo cáo tuần 4 | (chờ commit) |
+| 01/01/2027 | 15:00 | 16:15 | 1,25 | Nguyễn Đức Hoàng | Cập nhật đầy đủ nhật ký giờ công phần Hoàng trong `WORK_LOG.md`, đồng bộ Mục 7 trong `report_final.md`, xuất lại `report_final.pdf` bản chốt và chuẩn bị nộp báo cáo tuần 4 | `1d62a9d` (16:15) |
 
 Ghi chú: giờ của Hiếu được ghi lại theo trí nhớ và đối chiếu với mốc commit; từ lần sau ghi ngay khi làm. 11:00 đến 13:00 nghỉ, không tính.
 
