@@ -177,6 +177,16 @@ Kết quả với `-O3` trên Windows: bản bỏ rẽ nhánh nhanh gấp 1,96 l
 
 Mức tối ưu của trình biên dịch cũng ảnh hưởng nhiều: từ `-O0` lên `-O2` thời gian giảm khoảng 40 đến 50%, còn từ `-O2` lên `-O3` gần như không đổi.
 
+> **Self-Explanation** (Hoàng Minh Hiếu)
+>
+> Thứ nhất là phép chia. Euclid mỗi bước phải tính a % b. Phép chia nguyên trên CPU chậm, khoảng 20–40 chu kỳ, và khó chạy song song. Bản nhị phân chỉ dùng trừ, dịch bit và so sánh, mỗi phép khoảng 1 chu kỳ. Nó cần nhiều bước hơn, nhưng mỗi bước rẻ hơn Euclid hàng chục lần.
+>
+> Thứ hai là ctz (count trailing zeros). Bản nhị phân gốc dịch phải từng bit trong vòng lặp để bỏ các thừa số 2. ctz là một lệnh phần cứng (tzcnt/bsf) làm việc đó trong một lần. Nó thay cả vòng lặp con có nhiều rẽ nhánh bằng một lệnh.
+>
+> Thứ ba là rẽ nhánh. Câu if (a > b) gần như ngẫu nhiên, nên bộ dự đoán nhánh đoán sai khoảng 50%. Mỗi lần sai, pipeline bị xả và mất khoảng 15–20 chu kỳ. Bản bỏ rẽ nhánh dùng min/max hoặc cmov nên không có nhánh để đoán sai. Nó tính thêm vài phép, nhưng pipeline luôn đầy.
+>
+> Kết luận: thêm vài phép rẻ thì đáng, vì ta tránh được phép chia đắt và tránh được các lần đoán sai nhánh.
+
 ### 3.2 Phép thử cặp lặp lại
 Mục 3.1 cho rằng bản cũ chậm vì CPU đoán sai nhánh. Để kiểm tra, nhóm sinh 1000 cặp số ngẫu nhiên 64 bit rồi đo theo hai cách:
 - Chạy lần lượt cả 1000 cặp, lặp lại nhiều lần.
@@ -201,6 +211,22 @@ Từ đây có hai điều cần chú ý:
 - Khi đo thời gian phải dùng đủ nhiều cặp khác nhau. Nếu lặp quá ít cặp thì bản có rẽ nhánh sẽ trông nhanh hơn thực tế.
 
 Hạn chế: nhóm suy ra điều này từ thời gian chạy, chưa đo trực tiếp số lần CPU đoán sai nhánh.
+
+> **Self-Explanation** (Hoàng Minh Hiếu)
+>
+> Ở mục 3.1 nhóm đoán bản cũ chậm vì CPU hay đoán sai hướng rẽ nhánh. Đó mới chỉ là giả thuyết. Phép thử này giữ nguyên thuật toán và chỉ đổi dữ liệu đầu vào cho CPU dễ đoán hơn. Nếu thời gian giảm mạnh thì giả thuyết được ủng hộ.
+>
+> CPU có bộ dự đoán nhánh ghi nhớ kết quả các lần rẽ nhánh trước đó. Với 10 cặp lặp đi lặp lại, chuỗi kết quả của lệnh `if` cũng lặp lại, nên CPU học được quy luật và đoán đúng. Với 1000 cặp khác nhau, chuỗi này quá dài để nhớ, nên CPU đoán gần như ngẫu nhiên và sai nhiều.
+>
+> Hai cách đo dùng cùng loại dữ liệu (số ngẫu nhiên 64 bit), nên số phép toán trung bình mỗi cặp gần như bằng nhau, và số lần gọi hàm mỗi lượt cũng bằng nhau. Khác biệt chính là số cặp khác nhau (1000 hay 10), tức mức độ khó đoán của nhánh. Vì vậy chênh lệch thời gian chủ yếu đến từ việc đoán nhánh.
+>
+> Kết quả trên Windows: bản dịch từng bit giảm từ 368 xuống 74 ns (nhanh hơn khoảng 5 lần), bản `ctz` từ 158 xuống 40 ns (khoảng 4 lần), còn bản bỏ rẽ nhánh chỉ từ 78 xuống 67 ns (khoảng 14%). Trên Ubuntu xu hướng giống hệt. Hai bản có nhiều rẽ nhánh được lợi nhiều nhất khi CPU đoán đúng, điều đó ủng hộ kết luận rằng đoán sai nhánh là nguyên nhân chính làm chúng chậm.
+>
+> Bản bỏ rẽ nhánh không có lệnh `if` để đổi chỗ hai số, nên dữ liệu dễ hay khó đoán gần như không ảnh hưởng; trên Ubuntu nó gần như giữ nguyên (79 xuống 78 ns). Phần giảm nhỏ còn lại có thể do vòng lặp `while` vẫn còn một nhánh thoát vòng lặp mà CPU phải đoán.
+>
+> Bài học khi đo thời gian là phải dùng đủ nhiều cặp dữ liệu khác nhau. Nhóm Fibonacci ở tuần 1 chỉ có tối đa 10 cặp khác nhau, nên bản có rẽ nhánh trông nhanh hơn thực tế. Kết quả này cũng cho thấy bỏ rẽ nhánh chỉ có lợi khi dữ liệu khó đoán: khi lặp 10 cặp, bản `ctz` (40 ns) còn nhanh hơn bản bỏ rẽ nhánh (67 ns).
+>
+> Hạn chế: nhóm suy ra nguyên nhân từ thời gian chạy và chưa đo trực tiếp số lần đoán sai nhánh, nên kết luận mới ở mức hợp lý, chưa chắc chắn. Muốn chắc hơn thì dùng bộ đếm phần cứng, ví dụ `perf stat -e branch-misses` trên Linux, rồi so số lần đoán sai giữa hai cách chạy.
 
 ### 3.3 Yêu cầu 4: đo lại kết quả của Pornin (2020)
 Nghịch đảo modulo 2^255 - 19, 100 phép nối tiếp, 2000 lượt, bỏ 1000 lượt đầu.
