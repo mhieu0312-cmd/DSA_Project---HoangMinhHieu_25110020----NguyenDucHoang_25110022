@@ -370,7 +370,7 @@ Chi tiết trong `WORK_LOG.md`. Tuần 1 đến 3 không ghi giờ công nên ch
 
 | Người | Việc chính | Giờ tuần 4 |
 |---|---|---|
-| Hoàng Minh Hiếu | Tuần 1: `gcd.c`, `inputs.c`, `test_gcd.c`, `bench.c`, `rand_range.c`. Tuần 2: `gcd_ctz_bench.c`, `pornin_bench.c`, `plot_lame.py`, phần `bench-ctz` của `Makefile`. Tuần 3: `rsa_dataset.h/c`, `pairwise_gcd.h/c`, `rsa_pairwise_test.c`, `plot_batch_gcd.py`, `REPORT_OUTLINE.md`, số đo Ubuntu. Tuần 4: mục 1, 2.1, 2.5, 3.1, 3.2, 4.1, 4.2 của báo cáo, `plot_week2_summary.py`, `DEFENSE_GUIDE.md`. | 16,35 |
+| Hoàng Minh Hiếu | Tuần 1: `gcd.c`, `inputs.c`, `test_gcd.c`, `bench.c`, `rand_range.c`. Tuần 2: `gcd_ctz_bench.c`, `pornin_bench.c`, `plot_lame.py`, phần `bench-ctz` của `Makefile`. Tuần 3: `rsa_dataset.h/c`, `pairwise_gcd.h/c`, `rsa_pairwise_test.c`, `plot_batch_gcd.py`, `REPORT_OUTLINE.md`, số đo Ubuntu. Tuần 4: mục 1, 2.1, 2.5, 3.1, 3.2, 4.1, 4.2 của báo cáo, `plot_week2_summary.py`, `DEFENSE_GUIDE.md`. | 28,96 |
 | Nguyễn Đức Hoàng | Tuần 1: `lame_verify.c`, `bit_accounting.c`, `extended_gcd.c`. Tuần 2: `timer_portable.h`, `pornin_25519.h/c`, `pornin_test.c`, hoàn thiện `pornin_bench.c`/`Makefile`/`README_week2.md`. Tuần 3: `bigint.h/c`, `batch_gcd.h/c`, `batch_gcd_test.c`, `batch_gcd_bench.c`, `Makefile`, `README_week3.md`. Tuần 4: `README.md` gốc, các phần Self-Explanation YC 1–4, mục 4.3/4.4/4.5 của báo cáo. | 0,12 |
 
 ## 8. Khai báo sử dụng AI
