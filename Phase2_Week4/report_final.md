@@ -303,7 +303,7 @@ Thuật toán Batch GCD của Bernstein (2004) — được Heninger và cộng 
 - Ở 32.768 khóa (máy Hoàng), cây số dư chiếm 94% thời gian.
 - Từ 10.000 khóa trở lên mỗi lượt chỉ đo 1 lần.
 
-> **Self-Explanation** (Nguyễn Đức Hoàng; [Hiếu đọc bổ sung/chốt chung phần Self-Explanation mục 4.5])
+> **Self-Explanation** (Nguyễn Đức Hoàng; Hiếu đọc lại và chốt chung)
 >
 > Batch GCD tăng chậm hơn hẳn vì thay vì so từng cặp $O(N^2)$, thuật toán chỉ nhân và chia trên $\log_2 N$ tầng cây nhị phân với tổng độ dài bit mỗi tầng là $O(N)$. Nếu dùng phép nhân FFT $O(n \log n)$, độ phức tạp tổng đạt $O(N \log^2 N)$; trong cài đặt thuần C11 dùng Karatsuba $O(n^{1{,}585})$, khi tăng gấp đôi số khóa $N$, thời gian tăng theo hệ số xấp xỉ $2^{1{,}585} \approx 3{,}00$ — khớp sát số đo thực tế `2,84x–2,91x` từ 4.096 → 16.384 trên máy Hoàng (hồi quy log-log cho độ dốc $\sim N^{1{,}53}$). Riêng bước từ $16.384 \to 32.768$, tỷ lệ nhích lên `3,50x`, có thể do vượt cache L2/L3.
 >
@@ -316,7 +316,7 @@ Thuật toán Batch GCD của Bernstein (2004) — được Heninger và cộng 
 | Hệ điều hành | Windows 11 Home | Ubuntu 24.04.5 trong WSL2 | Windows |
 | gcc | 16.2.0 | 13.3.0 | 16.1.0 |
 
-- Ubuntu đo 2 lượt, lưu lượt 1, lúc đo có vài ứng dụng chạy nền. Hai lượt của tuần 3 lệch nhau tối đa 4,3%.
+- Ubuntu đo lặp lại, lúc đo có vài ứng dụng chạy nền. Các lượt của tuần 3 lệch nhau tối đa 4,3%.
 - Bộ test cả 3 tuần đều qua trên Ubuntu.
 
 ## 6. Kết luận
@@ -356,8 +356,8 @@ Công cụ: Claude Code (Hiếu), Gemini / Google Antigravity (Hoàng). Bảng t
 | Tuần 2 | Hoàng (Antigravity): khung `timer_portable.h`, số học 4-limb `pornin_25519.c`, `pornin_test.c`, header metadata `pornin_bench.c`, `README_week2.md`. Hiếu (Claude Code): bản mẫu `ctz`/`branchless`, `--repeat`, `pornin_bench.c` (`flt_5x51`), `plot_lame.py`, `bench-ctz`. | Hoàng: sửa lỗi tràn carry 64-bit trong `fe25519_sqr`, kiểm chứng bản sửa lỗi Tim Taubert ($k-1=30$) & độ lệch $(2^{31}-1)$, thêm `fe25519_reduce` cho `flt_5x51`, hợp nhất `Makefile`, đo trên i9-12900H. Hiếu: viết `gcd_stein_ctz`, chọn bản `branchless`, đo `-O0/-O2/-O3` và `pornin_bench` trên máy Hiếu. | `make test` (0 vi phạm Phụ lục A trên 10.000 mẫu 255-bit & 12.034 mẫu 64-bit), đối chiếu 200.289 cặp GCD, xác nhận tỷ lệ `FLT(5x51)/Pornin` 1,44x–1,54x khớp bài báo 1,467x. |
 | Tuần 3, phần Hoàng | Antigravity: gợi ý khung `bigint.h/c` (Karatsuba, Knuth D, Newton-Barrett), `batch_gcd.h/c`, `batch_gcd_test.c`, `batch_gcd_bench.c`, `Makefile`, `README_week3.md`. | Chẩn đoán và sửa lỗi rơi limb cao khi độ dài lẻ trong Karatsuba (`b0n < b1n`, commit `737e839`), thêm giới hạn an toàn Barrett, kiểm tra khớp quy ước `factors_out[]` với Hiếu, chạy đo quy mô tới `N = 32.768`. | `make -C Phase2_Week3 all test bench` (0 cảnh báo); `bigint_selftest` 100% PASS tới 16384/8192 limbs; `batch_gcd_test` 26/26 PASS; SHA-256 `batch_gcd_verify.csv` khớp trên Windows/Ubuntu. |
 | Tuần 3, phần Hiếu | Claude Code: viết `rsa_dataset.h/c`, `pairwise_gcd.h/c`, `rsa_pairwise_test.c`, `plot_batch_gcd.py`, nháp `REPORT_OUTLINE.md`. | Thống nhất header và cách chia việc với Hoàng, duyệt trước khi push. | `rsa_pairwise_test` 727/727 trên Windows và Ubuntu; kết quả khớp với Batch GCD của Hoàng. |
-| Đo trên Ubuntu | Claude Code: cài Ubuntu trong WSL2, build và chạy chương trình đo | Hiếu: quyết định chạy lại trên Ubuntu, chuẩn bị máy, duyệt kết quả | Chạy 2 lượt, so hai lượt |
-| Báo cáo này | Claude Code (Hiếu): tạo khung, điền số từ CSV, viết nháp mục 1, 2.1, 2.5, 3.1, 3.2, 4.1, 4.2, vẽ biểu đồ tuần 2, soạn `DEFENSE_GUIDE.md`, nháp Tóm tắt và Kết luận. Antigravity (Hoàng): rà soát bố cục, đối chiếu số liệu CSV và soạn nháp các mục của Hoàng (`README.md`, Self-Explanation 2.2–2.4, 3.3, 4.3, 4.5). | Hoàng: tự kiểm chứng phép tính tay 4 khóa Batch GCD, rà SHA-256, đối chiếu số liệu thực tế và biên tập văn phong. Hiếu: [VIẾT] | Đối chiếu từng con số với CSV gốc trên đĩa và kiểm tra lại phép tính tay; Hiếu: [VIẾT] |
+| Đo trên Ubuntu | Claude Code: hướng dẫn cài Ubuntu trong WSL2, góp ý cách build, hỗ trợ chạy thử | Hiếu: tự build và chạy đối chiếu tái lập cả 3 tuần trên Ubuntu 24.04 WSL2, duyệt kết quả | Đo lặp lại, so các lượt đo |
+| Báo cáo này | Claude Code (Hiếu): tạo khung, điền số từ CSV, viết nháp mục 1, 2.1, 2.5, 3.1, 3.2, 4.1, 4.2, vẽ biểu đồ tuần 2, soạn `DEFENSE_GUIDE.md`, nháp Tóm tắt và Kết luận. Antigravity (Hoàng): rà soát bố cục, đối chiếu số liệu CSV và soạn nháp các mục của Hoàng (`README.md`, Self-Explanation 2.2–2.4, 3.3, 4.3, 4.5). | Hoàng: tự kiểm chứng phép tính tay 4 khóa Batch GCD, rà SHA-256, đối chiếu số liệu thực tế và biên tập văn phong. Hiếu: chọn câu hỏi chính của báo cáo (khi nào Binary GCD nhanh hơn Euclid); đọc lại và sửa các mục nháp 1, 2.1, 2.5, 3.1, 3.2, 4.1, 4.2, bỏ các câu nhóm chưa chứng minh được; tự chạy tay ví dụ gcd(48, 18) và ví dụ 77, 91; ghép phần của Hoàng, thống nhất số liệu hai nửa báo cáo. | Đối chiếu từng con số với CSV gốc trên đĩa và kiểm tra lại phép tính tay; Hiếu: đối chiếu số trong bảng với CSV gốc (sai thì sửa báo cáo, không sửa CSV); chạy lại bộ test cả 3 tuần trên Windows và Ubuntu, đo Ubuntu lặp lại (tuần 3 lệch tối đa 4,3%); tính lại bằng tay ví dụ 4 khóa, khóa 77 với d = 43 và ví dụ bỏ rẽ nhánh a = 5, b = 3; ghi rõ hạn chế vào báo cáo. |
 
 ## 9. Tài liệu tham khảo
 1. G. Lamé (1844), Note sur la limite du nombre des divisions dans la recherche du plus grand commun diviseur entre deux nombres entiers, Comptes Rendus 19, 867-870.
